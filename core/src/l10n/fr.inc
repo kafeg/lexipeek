@@ -288,7 +288,7 @@
 {"icon_t", "Icône près de la sélection"},
 {"icon_d", "Une petite icône près d'une nouvelle sélection ouvre la carte. Lue par l'Accessibilité ; le presse-papiers n'est pas touché."},
 {"peek_t", "À côté de l'icône"},
-{"peek_d", "Une courte traduction à côté de l'icône, sans ouvrir la carte. Une expression charge le modèle de traduction."},
+{"peek_d", "La traduction sur laquelle la carte s'ouvre. Une expression charge le modèle ; ouverte sur l'IA, chacune interroge l'IA."},
 {"peek_none", "Rien"},
 {"peek_words", "Traduction d'un mot"},
 {"peek_phrases", "Mots et expressions"},

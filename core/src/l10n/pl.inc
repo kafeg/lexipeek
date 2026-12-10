@@ -290,7 +290,7 @@
 {"icon_t", "Ikona przy zaznaczeniu"},
 {"icon_d", "Mała ikona obok nowego zaznaczenia otwiera kartę. Odczyt przez Dostępność; schowek pozostaje nietknięty."},
 {"peek_t", "Obok ikony"},
-{"peek_d", "Krótkie tłumaczenie obok ikony, bez otwierania karty. Wyrażenie wczytuje model tłumaczenia."},
+{"peek_d", "Tłumaczenie, z którym otwiera się karta. Wyrażenie wczytuje model; gdy karta otwiera się na AI, każde pyta AI."},
 {"peek_none", "Nic"},
 {"peek_words", "Tłumaczenie słowa"},
 {"peek_phrases", "Słowa i wyrażenia"},

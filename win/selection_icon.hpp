@@ -18,6 +18,8 @@ class SelectionIcon {
   explicit SelectionIcon(CoreClient &client);
   void set_enabled(bool on, std::vector<std::string> off_apps);
   std::function<void(const os::Selected &)> open;
+  // The AI key, as the card's: the line beside the icon is what the card opens on.
+  std::function<std::string()> key = [] { return std::string(); };
   xaml::Window window{nullptr};
 
  private:

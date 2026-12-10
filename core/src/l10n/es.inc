@@ -288,7 +288,7 @@
 {"icon_t", "Icono junto a la selección"},
 {"icon_d", "Un pequeño icono junto a una nueva selección abre la tarjeta. Se lee por Accesibilidad; el portapapeles no se toca."},
 {"peek_t", "Junto al icono"},
-{"peek_d", "Una traducción breve junto al icono, sin abrir la tarjeta. Una frase carga el modelo de traducción."},
+{"peek_d", "La traducción con la que abre la tarjeta. Una frase carga el modelo; si abre con IA, cada frase consulta a la IA."},
 {"peek_none", "Nada"},
 {"peek_words", "Traducción de una palabra"},
 {"peek_phrases", "Palabras y frases"},

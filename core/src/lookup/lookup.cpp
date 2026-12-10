@@ -1,6 +1,7 @@
 // Core: request → card (as InkPeek's CardActivity, DictionaryPage, LangId.source), then its translation.
 #include <algorithm>
 #include <chrono>
+#include <future>
 #include <map>
 #include <mutex>
 #include <set>
@@ -83,7 +84,15 @@ struct Core::Impl {
   };
   std::mutex peek_mu;
   std::optional<Peeked> peeked;  // the last peek's translation (spec M12)
-  std::optional<Peeked> peeking;  // the last peek that translates (its translation done or on its way)
+  // The last peek's AI answer, done or on its way: a card asking the same waits for it instead of asking again.
+  struct PeekAsk {
+    std::string text, lang, model;
+    ai::Ask ask = ai::Ask::quick;
+    std::int64_t ver = 0;
+    std::shared_ptr<std::promise<ai::Answer>> asking;  // the peek's, until its ask() takes it (dropped: the cards ask)
+    std::shared_future<ai::Answer> answer;
+  };
+  std::optional<PeekAsk> peek_ask;
 
   // The text's language among the packs' book languages into answer (InkPeek's LangId.source): (lang, other). self:
   // the answer language is a candidate too (languages you learn), told by its packs into others.
@@ -415,19 +424,27 @@ Card Core::lookup(const Request &r) {
     }
   if (c.lang.empty() || c.lang == c.answer || c.mt_off) return c;
   std::tie(c.methods, c.method) = impl_->methods(c.lang, c.answer);
-  if (r.source != Source::peek && c.method) {
-    std::lock_guard pg(impl_->peek_mu);
-    auto &last = impl_->peeking;
-    c.peeked = last && last->text == c.text && last->to == c.answer && last->method == *c.method;
-  }
   return c;
 }
 
-Peek Core::peek(const std::string &text) {
+// What the card asks AI for the text (its query, answers kept under its text).
+static ai::Query ai_query(const Card &card, ai::Ask a, const std::string &key) {
+  static const text::Regex words("\\S+");
+  auto &asked = card.title.empty() ? card.text : card.title;
+  ai::Query q{a, key, asked, static_cast<int>(words.all(asked).size()), card.kind == Card::Kind::passage,
+              catalog_language(card.answer), card.lang.empty() ? "" : catalog_language(card.lang)};
+  for (auto &l : card.study) q.study.push_back(catalog_language(l.lang));
+  q.stored = card.text;
+  return q;
+}
+
+Peek Core::peek(const std::string &text, const std::string &key) {
   std::string mode;
+  AiSettings s;
   {
     std::lock_guard g(impl_->opt_mu);
     mode = impl_->o.peek;
+    s = impl_->o.ai;
   }
   Peek p;
   if (mode != "words" && mode != "phrases") return p;
@@ -435,14 +452,25 @@ Peek Core::peek(const std::string &text) {
   auto &c = p.card;
   if (!c.error.empty() || c.lang.empty() || c.lang == c.answer) return p;
   if (c.kind == Card::Kind::word && !c.entries.empty()) p.line = dict::first_translation(c.entries.front().line);
-  if (!p.line.empty() || mode != "phrases" || c.mt_off || !c.method) return p;
+  if (!p.line.empty() || mode != "phrases") return p;
   if (c.kind == Card::Kind::passage) {
     auto all = mt::sentences(c.title.empty() ? c.text : c.title);
-    if (std::count_if(all.begin(), all.end(), [](auto &s) { return !s.empty(); }) != 1) return p;
+    if (std::count_if(all.begin(), all.end(), [](auto &x) { return !x.empty(); }) != 1) return p;
   }
+  // What its card opens on, decided as the card decides it (the shell's key as the card's): AI or offline translation.
+  auto opened = c;
+  opened.ai.no_key = c.ai.key && key.empty();
+  auto asks = card_asks(opened, first_state(opened));
+  if (!asks.empty() && asks.front() == ai::Ask::quick) {
+    auto q = ai_query(c, ai::Ask::quick, key);
+    auto asking = std::make_shared<std::promise<ai::Answer>>();
+    std::lock_guard g(impl_->peek_mu);
+    impl_->peek_ask = Impl::PeekAsk{c.text, q.lang, ai::model(s), ai::Ask::quick, ai::version(ai::Ask::quick, s, q.study), asking, asking->get_future().share()};
+    p.ask = true;
+    return p;
+  }
+  if (c.mt_off || !c.method) return p;
   p.translate = true;
-  std::lock_guard g(impl_->peek_mu);
-  impl_->peeking = Impl::Peeked{c.text, c.answer, 0, *c.method, {}};
   return p;
 }
 
@@ -467,14 +495,40 @@ ai::Answer Core::ask(const Card &card, ai::Ask a, const std::string &key, const 
     std::lock_guard g(impl_->opt_mu);
     s = impl_->o.ai;
   }
-  static const text::Regex words("\\S+");
-  auto &asked = card.title.empty() ? card.text : card.title;
-  ai::Query q{a, key, asked, static_cast<int>(words.all(asked).size()), card.kind == Card::Kind::passage,
-              catalog_language(card.answer), card.lang.empty() ? "" : catalog_language(card.lang)};
-  for (auto &l : card.study) q.study.push_back(catalog_language(l.lang));
-  q.stored = card.text;
+  auto q = ai_query(card, a, key);
   auto recall = s.recall;
-  auto r = ai::answer(*impl_->store, q, s, recall, impl_->transport, card.prefs.history, wanted);
+  // The last peek's answer to the same (spec M12): the peek asks it, a card takes it, done or on its way.
+  std::shared_ptr<std::promise<ai::Answer>> mine;
+  std::optional<std::shared_future<ai::Answer>> peek;
+  {
+    std::lock_guard g(impl_->peek_mu);
+    auto &pa = impl_->peek_ask;
+    if (pa && pa->text == card.text && pa->lang == q.lang && pa->ask == a && pa->ver == ai::version(a, s, q.study) && pa->model == ai::model(s)) {
+      if (card.source == Source::peek) mine = std::move(pa->asking);
+      else peek = pa->answer;
+    }
+  }
+  ai::Answer r;
+  if (card.source == Source::peek) {
+    try {
+      r = ai::answer(*impl_->store, q, s, recall, impl_->transport, false, [] { return false; });  // a peek keeps nothing
+    } catch (const std::exception &x) {
+      r = {ai::Code::failed, "", x.what()};
+    }
+    if (mine) mine->set_value(r);
+  } else {
+    std::function<ai::Answer()> take;
+    if (peek)
+      take = [&] {
+        ai::Answer x{ai::Code::failed, "", ""};
+        try {
+          x = peek->get();
+        } catch (const std::future_error &) {
+        }
+        return x.ok() ? x : ai::ask(q, s, recall, impl_->transport);  // the peek's failed or was dropped: asked now
+      };
+    r = ai::answer(*impl_->store, q, s, recall, impl_->transport, card.prefs.history, wanted, take);
+  }
   // What worked is kept for the next requests (InkPeek's remember), in the settings and here.
   if (recall != s.recall) {
     std::lock_guard g(impl_->mu);

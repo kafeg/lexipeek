@@ -102,6 +102,7 @@ void SelectionIcon::input(os::Input i) {
 void SelectionIcon::show_at(const os::Selected &s, POINT at) {
   found_ = s;
   at_ = at;
+  peeker_.set_key(key());
   peeker_.ask(s.text);
   if (!window) {
     window = xaml::Window();

@@ -288,7 +288,7 @@
 {"icon_t", "Ícone junto à seleção"},
 {"icon_d", "Um pequeno ícone ao lado de uma nova seleção abre o cartão. Lida pela Acessibilidade; a área de transferência não é tocada."},
 {"peek_t", "Ao lado do ícone"},
-{"peek_d", "Uma tradução curta ao lado do ícone, sem abrir o cartão. Uma frase carrega o modelo de tradução."},
+{"peek_d", "A tradução com que o cartão abre. Uma frase carrega o modelo; se abre na IA, cada frase consulta a IA."},
 {"peek_none", "Nada"},
 {"peek_words", "Tradução de uma palavra"},
 {"peek_phrases", "Palavras e frases"},

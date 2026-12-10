@@ -288,7 +288,7 @@
 {"icon_t", "Icona vicino alla selezione"},
 {"icon_d", "Una piccola icona accanto a una nuova selezione apre la scheda. Letta tramite Accessibilità; gli appunti non vengono toccati."},
 {"peek_t", "Accanto all'icona"},
-{"peek_d", "Una breve traduzione accanto all'icona, senza aprire la scheda. Una frase carica il modello di traduzione."},
+{"peek_d", "La traduzione con cui si apre la scheda. Una frase carica il modello; se si apre sull'IA, ogni frase interroga l'IA."},
 {"peek_none", "Niente"},
 {"peek_words", "Traduzione di una parola"},
 {"peek_phrases", "Parole e frasi"},

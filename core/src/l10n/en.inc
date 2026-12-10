@@ -288,7 +288,7 @@
 {"icon_t", "Icon at the selection"},
 {"icon_d", "A small icon next to a new selection opens the card. Read through Accessibility; the clipboard is not touched."},
 {"peek_t", "Beside the icon"},
-{"peek_d", "A short translation next to the icon, without opening the card. A phrase loads the translation model."},
+{"peek_d", "The translation the card opens on. A phrase loads the translation model; opening on AI, each phrase asks AI."},
 {"peek_none", "Nothing"},
 {"peek_words", "A word's translation"},
 {"peek_phrases", "Words and phrases"},

@@ -416,6 +416,7 @@ CardView CardSession::view() const { return impl_->nav.has_card() ? card_view(im
 
 struct Peeker::Impl {
   Engine e;
+  std::string key;
   int tag = Engine::new_tag();
   std::atomic<int> request{0};
   std::mutex mu;
@@ -436,13 +437,29 @@ Peeker Peeker::make(const Engine &e) {
   return p;
 }
 
+void Peeker::set_key(const std::string &key) { impl_->key = key; }
+
 void Peeker::ask(const std::string &text) {
   auto i = impl_;
   int n = ++i->request;
   i->view = {}, i->waiting = true;
-  lookups().add([i, n, text] {
+  lookups().add([i, n, text, key = i->key] {
     if (n != i->request) return;
-    auto p = i->e.core->peek(text);
+    auto p = i->e.core->peek(text, key);
+    if (p.ask) {
+      // Its card opens on AI: the request goes out even for a newer selection (a card may be waiting for it).
+      i->put(n, {"", true});
+      std::thread([i, n, card = std::move(p.card), key] {
+        std::string line;
+        try {
+          if (auto a = i->e.core->ask(card, ai::Ask::quick, key); a.ok()) line = ai::brief(a.json);
+        } catch (const std::exception &) {
+        }
+        std::replace(line.begin(), line.end(), '\n', ' ');
+        i->put(n, {line, false});
+      }).detach();
+      return;
+    }
     if (!p.translate) return i->put(n, {p.line, false});
     i->put(n, {"", true});
     translations().add([i, n, card = std::move(p.card)] {

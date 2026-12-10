@@ -78,6 +78,7 @@ void SelectionIcon::input(platform::Input i) {
 
 void SelectionIcon::show_at(const platform::Selected &s, QPoint at) {
   found_ = s;
+  peeker_.set_key(key());
   peeker_.ask(s.text);
   draw({});
   auto *screen = QGuiApplication::screenAt(at);

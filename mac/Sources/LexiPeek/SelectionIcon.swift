@@ -102,6 +102,8 @@ final class SelectionIcon {
 
     private func show(_ s: Selection.Result, at: NSPoint) {
         found = s
+        let p = String(lexipeek.app.ai_provider(std.string()))
+        peeker.set_key(std.string(!p.isEmpty && Keychain.has(p) ? Keychain.current : ""))
         peeker.ask(std.string(s.text))
         draw(lexipeek.app.PeekView(), at: NSPoint(x: at.x + 8, y: at.y + 10))
         panel.orderFrontRegardless()

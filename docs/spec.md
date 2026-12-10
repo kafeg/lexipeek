@@ -217,7 +217,8 @@ a window on the wrong screen, and a clipboard overwritten by Cmd+C.
 - **Icon at the selection** (an option, on by default): after a drag or a double / triple click in another app, the
   selection is read by Accessibility (never by Cmd+C: the clipboard is not touched) and a small icon appears next to
   the cursor; a click on it opens the card; it goes after a few seconds, a click elsewhere or a key. **Beside the icon**
-  (M12, off by default): a word's first translation, or also a phrase's offline translation, on one line next to it.
+  (M12, off by default): a word's first translation, or also a phrase's translation as its card opens on it (offline or
+  AI), on one line next to it.
 - **Per-app rules:** apps where the hotkey and the icon do nothing. An app that does not show its selection to
   Accessibility gets the card's input field with a line saying so (no ⌘C reading: it would touch the clipboard).
 - **☆ in the header** (★ when saved, a click or ⌘S toggles): a word is saved as its base form (InkPeek's `saveKey`:
@@ -488,26 +489,32 @@ Parity with InkPeek first, then the other OS, then a release when the owner says
   the text with `spd-say -w` (speech-dispatcher), else `espeak-ng`, as a process like `wl-paste --primary` is.
 - **M12 A line beside the icon** (the owner: the meaning without opening the card). Card → Opening, under the icon at
   the selection (and only while it is on), a menu **Beside the icon**: **Nothing** (the default: the icon alone, as before) ·
-  **A word's translation** · **Words and phrases**. A ladder, not two separate cases: the third choice loads a translation
-  model on every selection of a phrase (memory, a few seconds of CPU), the second never does — so the cheap one is a
-  choice of its own, and a phrase never gets less than a word.
+  **A word's translation** · **Words and phrases**. A ladder, not two separate cases: the third choice translates every
+  selected phrase as its card would (a translation model: memory, a few seconds of CPU; with Opening on AI: one AI
+  request per selected phrase), the second never does — so the cheap one is a choice of its own, and a phrase never gets
+  less than a word.
   **A word:** the first translation of the card's first entry (its line after " — ", up to the first ", " or "; " outside
   brackets: "das Haus (…) — дом, здание" → "дом"), from the dictionaries only. **A phrase** (Words and phrases): the
-  phrase, or a passage of one sentence (our UAX #29), by the method the next card would use — the one last picked in a
-  card's menu (kept as Settings → Translation's) or set there, else the first available; the core chooses it for both in
-  one place, so the card finds the peek's translation; a word no dictionary knows goes the same way. More than one sentence, a text in the answer language, no
-  method (offline translation off, no model), an error: the icon alone. Never AI, never the network.
-  **Nothing is written:** a peek is not an opened card — no look in History, no kept translation (`Source::peek`); a
-  translation kept earlier comes back at once. The last peek's translation stays in memory, so a click on the icon opens
-  the card with it at once (and the card keeps it as any card's, History on); a click while it runs waits for it, never
-  translates again. Such a card opens on that translation even when Card → Opening is the AI translation (it stays one
-  pick away in Translate's menu): the person has just seen the offline one.
+  phrase, or a passage of one sentence (our UAX #29), in the translation its card opens on, identical: the card's own
+  choice, made by the same code (`first_state` / `card_asks` on the peek's card, with the shell's AI key). Card →
+  Opening on the AI translation (and AI on, its key there): the line is the AI translation (the quick answer's
+  translation line) — the person chose AI twice, here and in Opening, so each selected phrase is one AI request. Else
+  the offline translation, by the method the next card uses — the one last picked in a card's menu (kept as Settings →
+  Translation's) or set there, else the first available. AI that cannot be asked (no key) falls back to the offline one,
+  as the card does. A word no dictionary knows goes the same way. More than one sentence, a text in the answer language,
+  nothing to translate with (no method, no AI), an error: the icon alone.
+  **Nothing is written:** a peek is not an opened card — no look in History, no kept translation or AI answer
+  (`Source::peek`); one kept earlier comes back at once. The last peek's translation or AI answer stays in memory, done
+  or on its way, so a click on the icon opens the card with it (and the card keeps it as any card's, History on); a
+  click while it runs waits for it: nothing is translated or asked twice. An AI request the peek sent goes on after a
+  newer selection (a card may be waiting for it); a failed one is asked again by the card.
   **Drawn:** one line right of the icon, in the system's font, cut with "…" at the end past 320 points (about 40
   characters) (the whole line in its tooltip); "…" dimmed while the translation runs; the whole frame is the button
   that opens the card. With a line the icon goes after 8 s instead of 4; a click elsewhere, a key or a scroll still
   closes it at once. A newer selection drops the older peek: its translation is skipped when it has not started, else ends unseen.
-  **The core decides** (`Core::peek`: the line or a card to translate; `app::Peeker`: polled by the shell, its look-up
-  and translation on the card sessions' queues — one model in memory, one translation at a time for the process);
+  **The core decides** (`Core::peek`: the line or a card to translate or ask AI about; `Core::translate` / `Core::ask`
+  give a card the peek's result; `app::Peeker`: polled by the shell, its look-up and translation on the card sessions'
+  queues — one model in memory, one translation at a time for the process);
   Mac (`SelectionIcon.swift`), Windows' WinUI (`selection_icon.cpp`) and its Qt build. Linux has no icon (M10), so no row.
 - Then: releases (a `v*` tag → `.github/workflows/release.yml`: the macOS zip — ad-hoc signed until there is a
   Developer ID, then signed and notarised —, the Windows zip and the Linux tar.gz, with THIRD_PARTY_NOTICES.txt, on GitHub Releases;

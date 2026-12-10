@@ -324,3 +324,74 @@ TEST_CASE("peeker: a word's first translation beside the icon, nothing for a phr
   }
   wipe(d);
 }
+
+TEST_CASE("peeker: a card that opens on AI — the line is its AI translation, asked once; the card takes it, done or on its way") {
+  set_ui_language("en");
+  auto d = data("lexipeek-session-peek-ai");
+  auto settings = [&](const std::string &open, const std::string &provider) {
+    std::ofstream(d / "settings.json") << R"({"selection_peek": "phrases", "card": {"phrase_open": ")" << open
+                                       << R"("}, "ai": {"provider": ")" << provider << R"(", "translate": true, "prefetch": false}})";
+  };
+  settings("ai", "claude-cli");
+  std::atomic<int> calls{0};
+  std::atomic<bool> go{true};
+  ai::set_cli_runner([&](const ai::CliCall &) {
+    calls++;
+    until([&] { return go.load(); }, 10);
+    nlohmann::json body{{"base", ""}, {"article", ""}, {"plural", ""}, {"pos", ""}, {"forms", ""}, {"irregular", false},
+                        {"form_of", ""}, {"meanings", nlohmann::json::array()}, {"translation", "дом и дерево"}};
+    return ai::CliRan{0, nlohmann::json{{"type", "result"}, {"is_error", false}, {"result", body.dump()}}.dump(), ""};
+  });
+  {
+    auto e = app::Engine::make(d.string(), app::device(16384, {"asimddp"}, "arm64"));
+    auto p = app::Peeker::make(e);
+    auto s = app::CardSession::make(e);
+    auto peek = [&](const std::string &text) {
+      p.ask(text);
+      until([&] { return p.poll(), !p.busy(); });
+      return p.view().line;
+    };
+    CHECK(peek("Haus") == "дом");  // a word: its first translation, as before
+    CHECK(calls == 0);
+    CHECK(peek("Haus und Baum") == "дом и дерево");
+    CHECK(calls == 1);
+    CHECK(e.core->recents(5).empty());  // a peek is not a look
+    // The card from the icon: the peek's answer, not asked again, kept now as any card's (History on).
+    s.look("Haus und Baum", Source::hotkey);
+    settle(s);
+    CHECK(s.nav().state.by_ai);
+    CHECK(s.nav().state.quick.ok);
+    CHECK(s.nav().state.quick.json.find("дом и дерево") != std::string::npos);
+    CHECK(!s.nav().state.quick.saved);  // the peek kept nothing
+    CHECK(calls == 1);
+    s.look("Haus und Baum", Source::hotkey);
+    settle(s);
+    CHECK(s.nav().state.quick.saved);
+    CHECK(calls == 1);
+    // Clicked while the line says "…": the card waits for the peek's request, none of its own.
+    go = false;
+    p.ask("Baum und Haus");
+    REQUIRE(until([&] { return calls == 2; }));
+    p.poll();
+    CHECK(p.view().pending);
+    p.cancel();  // the icon goes on the click
+    s.look("Baum und Haus", Source::hotkey);
+    until([&] { return s.poll(), s.nav().state.quick.asking; }, 5);
+    CHECK(s.nav().state.quick.asking);
+    go = true;
+    settle(s);
+    CHECK(s.nav().state.quick.ok);
+    CHECK(calls == 2);
+    // Opening on the offline translation: no request (and no model here: nothing beside the icon).
+    settings("offline", "claude-cli");
+    e.configure(d.string());
+    CHECK(peek("Haus oder Baum").empty());
+    CHECK(calls == 2);
+    // AI that cannot be asked (a provider's key missing): the card opens offline, and so does the line.
+    settings("ai", "anthropic");
+    e.configure(d.string());
+    CHECK(peek("Baum oder Haus").empty());
+  }
+  ai::set_cli_runner(nullptr);
+  wipe(d);
+}

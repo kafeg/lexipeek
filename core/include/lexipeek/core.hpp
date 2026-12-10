@@ -142,7 +142,6 @@ struct Card {
   // The packs' languages for the badge's menu: the texts' into answer, the answers' (codes).
   std::vector<std::string> books = {}, answers = {};
   bool mt_off = false;  // offline translation is off: Translate is AI only
-  bool peeked = false;  // the last peek translates this text by this method: Translate opens on it, not on AI (spec M12)
   bool no_packs = false;  // no language pack installed: the card says so and opens Settings → Packs
   std::vector<Learned> study = {};  // the text is in the answer language: shown in the languages you learn (none: as before)
 };
@@ -176,10 +175,12 @@ struct CoreOptions {
 };
 
 // What the icon at the selection shows beside it (spec M12): a word's first translation from the dictionaries, or, with
-// "phrases", the card's offline translation to run (translate(card), slow). Nothing to show: line "" and translate false.
+// "phrases", what the card opens on — its offline translation or its AI translation — to run (slow). Nothing to show:
+// line "", translate and ask false.
 struct Peek {
   std::string line;
-  bool translate = false;
+  bool translate = false;  // the card opens on its offline translation: translate(card) gives the line
+  bool ask = false;        // the card opens on its AI translation: ask(card, quick) gives the line (spec M12)
   Card card;
 };
 
@@ -194,9 +195,10 @@ class Core {
   void configure(const Settings &s, const std::optional<Device> &device = std::nullopt);
   // Fast (no model loads): language, dictionary, gloss, methods.
   Card lookup(const Request &r);
-  // Fast: the line beside the icon at the selection for the text, by the settings' selection_peek. Writes nothing; the
-  // last peek's translation is remembered, so its card's translate() gives it at once.
-  Peek peek(const std::string &text);
+  // Fast: the line beside the icon at the selection for the text, by the settings' selection_peek: what its card opens
+  // on (key: the AI provider's, as the card's). Writes nothing; the last peek's translation or AI answer is remembered,
+  // done or on its way, so its card's translate() or ask() gives it without asking again.
+  Peek peek(const std::string &text, const std::string &key = "");
   LanguageGuess language(const std::string &text, const std::string &answer);
   // A section of the card's entry: page n (from 0) of its words with their meanings.
   SectionPage section(const Card &card, int entry, const std::string &key, int page);

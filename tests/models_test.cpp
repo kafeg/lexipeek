@@ -233,9 +233,12 @@ TEST_CASE("the line beside the icon translates by the method last picked in a ca
   p.ask("Die Kinder spielen im Hof.");
   until([&] { p.poll(); return !p.busy(); });
   REQUIRE(!p.view().line.empty());
+  // The peek's card chose the picked method as the next card does (one function for both).
+  auto pk = e.core->peek("Die Kinder spielen im Hof.");
+  REQUIRE(pk.translate);
+  CHECK(pk.card.method == *other);
   auto c = e.core->lookup({"Die Kinder spielen im Hof.", Source::cli});
   CHECK(c.method == *other);
-  CHECK(c.peeked);  // the peek translated it by the same method: the card opens on it
   auto t = e.core->translate(c);
   CHECK(t.text == p.view().line);
   CHECK(!t.kept);
@@ -255,9 +258,6 @@ TEST_CASE("the line beside the icon: a phrase's offline translation, its card ge
   auto p = core.peek("Das Haus ist sehr groß.");
   REQUIRE(p.translate);
   CHECK(p.line.empty());
-  // Clicked while the line still says "…" (cli: no look written): the card knows its translation is on its way (Opening's AI is not asked).
-  CHECK(core.lookup({"Das Haus ist sehr groß.", Source::cli}).peeked);
-  CHECK(!core.lookup({"Der Baum ist alt.", Source::cli}).peeked);
   auto t = core.translate(p.card);
   REQUIRE(t.ok());
   CHECK(t.text.find("house") != std::string::npos);
@@ -265,7 +265,6 @@ TEST_CASE("the line beside the icon: a phrase's offline translation, its card ge
   CHECK(!core.store().answer(p.card.text, "en", "offline-de", answer_version(Packs(d, "").cached(), Packs(d, "").installed(), "de", "en", Method::fast)));
   // The card opened from the icon: the peek's translation, kept now as any card's.
   auto c = core.lookup({"Das Haus ist sehr groß.", Source::hotkey});
-  CHECK(c.peeked);
   auto u = core.translate(c);
   CHECK(u.text == t.text);
   CHECK(u.ms == t.ms);  // the peek's own, not translated again

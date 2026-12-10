@@ -74,6 +74,7 @@ struct PeekView {
 class Peeker {
  public:
   static Peeker make(const Engine &e);
+  void set_key(const std::string &key);  // the AI provider's, as the card's: the line is what the card opens on
   void ask(const std::string &text);
   void cancel();  // the icon went: what is on its way is dropped
   bool poll();    // true when the view changed

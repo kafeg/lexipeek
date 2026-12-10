@@ -288,7 +288,7 @@
 {"icon_t", "Symbol an der Auswahl"},
 {"icon_d", "Ein kleines Symbol neben einer neuen Auswahl öffnet die Karte. Gelesen über die Bedienungshilfen; die Zwischenablage bleibt unberührt."},
 {"peek_t", "Neben dem Symbol"},
-{"peek_d", "Eine kurze Übersetzung neben dem Symbol, ohne die Karte. Für eine Phrase wird das Übersetzungsmodell geladen."},
+{"peek_d", "Die Übersetzung, mit der die Karte öffnet. Eine Phrase lädt das Modell; öffnet sie mit KI, fragt jede Phrase die KI."},
 {"peek_none", "Nichts"},
 {"peek_words", "Übersetzung eines Wortes"},
 {"peek_phrases", "Wörter und Phrasen"},

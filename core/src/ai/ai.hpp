@@ -50,9 +50,9 @@ Answer ask(const Query &q, const AiSettings &s, std::map<std::string, int> &reca
 Models models(const AiSettings &s, const std::string &key, const Transport &t);
 // The saved answer, else asked and saved (InkPeek's Answers.get): lang is the answer language's English name.
 // keep: the answer goes to the store (History off: only a saved text's, else held for a ☆); wanted false when it comes
-// (the card closed): not kept.
+// (the card closed): not kept. asked: the request itself ({}: the provider asked now).
 Answer answer(Store &store, const Query &q, const AiSettings &s, std::map<std::string, int> &recall, const Transport &t, bool keep = true,
-              const std::function<bool()> &wanted = {});
+              const std::function<bool()> &wanted = {}, const std::function<Answer()> &asked = {});
 // Removes <think>…</think> blocks; the JSON object of a reply (also inside a code fence or a sentence), "" when none.
 std::string strip_thinking(const std::string &s);
 std::string json_object(const std::string &s);

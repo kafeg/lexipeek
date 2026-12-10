@@ -225,8 +225,10 @@ fastText, llama.cpp, PCRE2 at InkPeek's commits), `tests/inkpeek` (InkPeek, test
   `views/session.cpp`) carries the steps out for every shell — look-ups and sections on one queue, translations on another
   (one at a time for the process), AI answers at once, a newer request wins, a card's ← stops only its own translation by
   tag — and the shell polls it from its UI thread while `busy()` (Swift takes no callbacks). The line beside the icon at the
-  selection (spec M12): `Core::peek` (`Source::peek` writes nothing; the last peek's translation is remembered for its
-  card) carried out by `app::Peeker` on the same two queues, polled by each shell's `SelectionIcon`.
+  selection (spec M12): `Core::peek` decides it with the card's own `first_state` / `card_asks` (offline translation or
+  AI's; `Source::peek` writes nothing; the last peek's translation and AI answer — a shared future, done or on its way —
+  are what its card's `translate()` / `ask()` give) carried out by `app::Peeker` (the shell's AI key, as the card's) on
+  the same two queues and an AI thread, polled by each shell's `SelectionIcon`.
   ☆: `Card`'s `save_text`/`save_kind`/`save_line` (InkPeek's `saveKey`, set in `lookup`), `Core::toggle_saved`.
   The LexiPeek window (`MainWindow.swift`, menu bar → Open LexiPeek): Look up (an embedded `CardView`, its own
   `CardModel`) and Notes (`NotesPane.swift` draws `notes_view`, reloads on `.notesChanged` posted by the card). Each
