@@ -2,7 +2,8 @@
 
 **Look up and translate any text on your Mac or PC, offline.**
 
-Select a word or a sentence in any app and press a hotkey. A small card opens next to it: the dictionary entry with
+Select a word or a sentence in any app and click the small icon that appears next to it, or press a hotkey. A small
+card opens next to it: the dictionary entry with
 its grammar ("das Haus (Hauses, pl. Häuser)"), the base form of an inflected word, a word-by-word gloss of a phrase,
 and a translation made on your computer — no server, no account, no telemetry.
 
@@ -67,6 +68,10 @@ says so when that one is taken too. Both can be changed in Settings → General 
   among 17 European languages. More pairs: Settings → Languages → Packs. Add your own
   StarDict dictionaries or folders (GoldenDict's, KOReader's), or free ones from a catalog (WikDict, FreeDict,
   Wiktionary).
+- **The icon at the selection** (macOS and Windows): a double click or a drag in any app shows a small icon by the
+  cursor; a click on it opens the card. Beside it, if you want (Settings → Card → Opening → Beside the icon; off by
+  default), a word's first translation, or also a phrase's translation — the one its card opens on — on one line, so a
+  glance is enough.
 - **Translation on your computer.** Direct · OPUS-MT (the default), Fast · Mozilla (the lightest), and the Hy-MT2 AI
   model (the most natural, slower; 6 GB of memory; on the GPU when there is one: Metal on a Mac, Vulkan on Windows).
 - **Read aloud.** ▶ reads a word or a sentence in a natural voice, female or male, made on the computer; or in your
