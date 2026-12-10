@@ -493,8 +493,9 @@ Parity with InkPeek first, then the other OS, then a release when the owner says
   choice of its own, and a phrase never gets less than a word.
   **A word:** the first translation of the card's first entry (its line after " — ", up to the first ", " or "; " outside
   brackets: "das Haus (…) — дом, здание" → "дом"), from the dictionaries only. **A phrase** (Words and phrases): the
-  phrase, or a passage of one sentence (our UAX #29), by the card's offline method — the setting's, else the first
-  available; a word no dictionary knows goes the same way. More than one sentence, a text in the answer language, no
+  phrase, or a passage of one sentence (our UAX #29), by the method the next card would use — the one last picked in a
+  card's menu (kept as Settings → Translation's) or set there, else the first available; the core chooses it for both in
+  one place, so the card finds the peek's translation; a word no dictionary knows goes the same way. More than one sentence, a text in the answer language, no
   method (offline translation off, no model), an error: the icon alone. Never AI, never the network.
   **Nothing is written:** a peek is not an opened card — no look in History, no kept translation (`Source::peek`); a
   translation kept earlier comes back at once. The last peek's translation stays in memory, so a click on the icon opens

@@ -208,6 +208,41 @@ TEST_CASE("card session: the last method picked wins, a closed card's translatio
   CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(10));
 }
 
+TEST_CASE("the line beside the icon translates by the method last picked in a card, and that card reuses it") {
+  if (!has("models/deen/set") || !has("models/enru") || !has("opus/opus-deu_eng_fra_por_spa-sla") || !has("langid.ftz")) return;
+  auto d = packs_of(models());
+  update_settings(d, [](Settings &x) { x.answer = "ru", x.selection_peek = "phrases", x.method.reset(); });
+  auto e = app::Engine::make(d.string(), app::device(16384, {"asimddp"}, "arm64"));
+  auto s = app::CardSession::make(e);
+  auto settle = [&] { until([&] { s.poll(); return s.has_card() && !s.busy(); }); };
+  s.look("Der Hund schläft im Garten.", Source::cli);
+  settle();
+  REQUIRE(s.nav().state.has_method);
+  // Another method, picked in the card's menu (as every shell's choose()): kept for the next cards, the engine configured again.
+  std::optional<Method> other;
+  for (auto &m : s.nav().card().methods)
+    if (m.available && m.method != s.nav().state.method && !other) other = m.method;
+  REQUIRE(other);
+  app::pick_method(d.string(), *other);
+  e.configure(d.string());
+  s.use(*other);
+  settle();
+  CHECK(s.nav().state.method == *other);
+  CHECK(s.nav().state.translated);
+  auto p = app::Peeker::make(e);
+  p.ask("Die Kinder spielen im Hof.");
+  until([&] { p.poll(); return !p.busy(); });
+  REQUIRE(!p.view().line.empty());
+  auto c = e.core->lookup({"Die Kinder spielen im Hof.", Source::cli});
+  CHECK(c.method == *other);
+  CHECK(c.peeked);  // the peek translated it by the same method: the card opens on it
+  auto t = e.core->translate(c);
+  CHECK(t.text == p.view().line);
+  CHECK(!t.kept);
+  CHECK(e.core->translate(c).ms == t.ms);  // the peek's translation both times (cli keeps nothing in the store)
+  wipe(d);
+}
+
 TEST_CASE("the line beside the icon: a phrase's offline translation, its card gets it at once, nothing written") {
   if (!has("models/deen") || !has("langid.ftz")) return;
   auto d = packs_of(models());
