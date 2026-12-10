@@ -208,6 +208,27 @@ TEST_CASE("ai: OpenAI-compatible — JSON mode, the host's no-reasoning field, t
   local.models["custom"] = "m2";
   CHECK(ai::ask(query(), local, recall, o.t()).code == ai::Code::failed);
   CHECK(o.calls.size() == 1);
+  // Gemini's 400 names no field: again without the reasoning field, then without JSON mode (InkPeek's AiTest).
+  auto gemini = with("custom", "gemini-x");
+  gemini.url = "http://127.0.0.1:9/v1";
+  auto bad = R"([{"error":{"code":400,"message":"Thinking can't be disabled for this model.","status":"INVALID_ARGUMENT"}}])";
+  Fake gm;
+  gm.replies = {{400, bad, "", false}, {400, bad, "", false}, {400, bad, "", false}, ok(openai_reply(quick_json))};
+  REQUIRE(ai::ask(query(), gemini, recall, gm.t()).ok());
+  std::vector<std::string> seen;
+  for (auto &call : gm.calls) {
+    auto sent = json::parse(call.body);
+    seen.push_back(std::string(sent.contains("reasoning_effort") ? "true" : "false") + "/" + (sent.contains("response_format") ? "true" : "false"));
+  }
+  CHECK(seen == std::vector<std::string>{"true/true", "false/true", "true/false", "false/false"});
+  // Its key error is shown with its message and not asked again.
+  Fake gk;
+  gk.replies = {{400, R"([{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}])", "", false}};
+  gemini.models["custom"] = "gemini-y";
+  auto e = ai::ask(query(), gemini, recall, gk.t());
+  CHECK(!e.ok());
+  CHECK(e.detail.find("API key not valid") != std::string::npos);
+  CHECK(gk.calls.size() == 1);
   // A cut answer says so.
   Fake x;
   x.replies = {ok(json{{"choices", {{{"finish_reason", "length"}, {"message", {{"content", "{\"base\":"}}}}}}}.dump())};

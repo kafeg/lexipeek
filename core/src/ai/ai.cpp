@@ -56,11 +56,12 @@ std::string base_url(const AiSettings &s) {
   return u;
 }
 
-// The server's error message, else the start of its body.
+// The server's error message (Gemini's comes in an array: [{"error": …}]), else the start of its body.
 std::string error_message(const std::string &body) {
   try {
     auto j = json::parse(body);
-    if (j.contains("error")) {
+    if (j.is_array() && !j.empty()) j = j[0];
+    if (j.is_object() && j.contains("error")) {
       auto &e = j["error"];
       if (e.is_object() && e.contains("message") && e["message"].is_string()) return e["message"];
       if (e.is_string()) return e;
@@ -198,13 +199,15 @@ Answer openai(const Query &q, const AiSettings &s, const std::string &model, con
   variants.push_back(json::object());
   auto memo = host_of(url) + "|" + model, fmt_memo = "json|" + memo;
   bool mode = !(recall.contains(fmt_memo) && recall[fmt_memo] == 1);
-  // Again only when the error names a field the app added: any other 400 would come back the same.
+  // Again only when the error names a field the app added: any other 400 would come back the same. Gemini's names none
+  // ("Thinking can't be disabled…"): any INVALID_ARGUMENT but a bad key counts (InkPeek's googleBadArgument).
   auto bad = [](const http::Reply &r, const json &fields) {
     if (!r.error.empty() || (r.status != 400 && r.status != 422)) return false;
     auto said = text::lower(r.body);
     for (auto &[k, v] : fields.items())
       if (said.find(text::lower(k)) != std::string::npos) return true;
-    return false;
+    return r.body.find("INVALID_ARGUMENT") != std::string::npos && said.find("api key") == std::string::npos &&
+           r.body.find("API_KEY") == std::string::npos;
   };
   auto ok = [](const http::Reply &r) { return r.error.empty() && r.status >= 200 && r.status < 300; };
   auto attempt = [&] {

@@ -8,6 +8,9 @@
   translation, a moment later (a "…" while it runs); this loads the translation model, which the word choice never does.
   A click on the icon or its line opens the card as before, with that translation already there. Nothing of it goes into
   History. On macOS and Windows (Linux has no icon at the selection).
+- AI: Google's Gemini through an OpenAI-compatible address works with models that cannot turn thinking off: its
+  error names no setting, so LexiPeek now asks again without the reasoning setting and then without JSON mode, as it
+  does for other servers. Gemini's own error messages (a wrong key, say) are shown as it wrote them.
 ### 0.2.417 — 2026-11-26
 - Read aloud: the computer's own voices, beside the natural one. Settings → Read aloud → Read with picks which of the
   two ▶ uses. A system voice speaks the moment ▶ is pressed — no model to download, nothing kept on disk, every
