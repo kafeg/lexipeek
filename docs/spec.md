@@ -498,7 +498,9 @@ Parity with InkPeek first, then the other OS, then a release when the owner says
   method (offline translation off, no model), an error: the icon alone. Never AI, never the network.
   **Nothing is written:** a peek is not an opened card — no look in History, no kept translation (`Source::peek`); a
   translation kept earlier comes back at once. The last peek's translation stays in memory, so a click on the icon opens
-  the card with it at once (and the card keeps it as any card's, History on).
+  the card with it at once (and the card keeps it as any card's, History on); a click while it runs waits for it, never
+  translates again. Such a card opens on that translation even when Card → Opening is the AI translation (it stays one
+  pick away in Translate's menu): the person has just seen the offline one.
   **Drawn:** one line right of the icon, in the system's font, cut with "…" at the end past 320 points (about 40
   characters) (the whole line in its tooltip); "…" dimmed while the translation runs; the whole frame is the button
   that opens the card. With a line the icon goes after 8 s instead of 4; a click elsewhere, a key or a scroll still

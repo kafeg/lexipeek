@@ -6,8 +6,8 @@
   card (Settings → Card → Opening → Beside the icon; off by default). "A word's translation": a selected word gets its
   first translation from the dictionaries. "Words and phrases": a selected phrase or sentence also gets its offline
   translation, a moment later (a "…" while it runs); this loads the translation model, which the word choice never does.
-  A click on the icon or its line opens the card as before, with that translation already there. Nothing of it goes into
-  History. On macOS and Windows (Linux has no icon at the selection).
+  A click on the icon or its line opens the card with that translation already there, even when Card → Opening is the
+  AI translation (that one stays in the translation menu). Nothing of it goes into History. On macOS and Windows (Linux has no icon at the selection).
 - AI: Google's Gemini through an OpenAI-compatible address works with models that cannot turn thinking off: its
   error names no setting, so LexiPeek now asks again without the reasoning setting and then without JSON mode, as it
   does for other servers. Gemini's own error messages (a wrong key, say) are shown as it wrote them.

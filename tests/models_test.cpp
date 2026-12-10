@@ -220,6 +220,9 @@ TEST_CASE("the line beside the icon: a phrase's offline translation, its card ge
   auto p = core.peek("Das Haus ist sehr groß.");
   REQUIRE(p.translate);
   CHECK(p.line.empty());
+  // Clicked while the line still says "…" (cli: no look written): the card knows its translation is on its way (Opening's AI is not asked).
+  CHECK(core.lookup({"Das Haus ist sehr groß.", Source::cli}).peeked);
+  CHECK(!core.lookup({"Der Baum ist alt.", Source::cli}).peeked);
   auto t = core.translate(p.card);
   REQUIRE(t.ok());
   CHECK(t.text.find("house") != std::string::npos);
@@ -227,8 +230,10 @@ TEST_CASE("the line beside the icon: a phrase's offline translation, its card ge
   CHECK(!core.store().answer(p.card.text, "en", "offline-de", answer_version(Packs(d, "").cached(), Packs(d, "").installed(), "de", "en", Method::fast)));
   // The card opened from the icon: the peek's translation, kept now as any card's.
   auto c = core.lookup({"Das Haus ist sehr groß.", Source::hotkey});
+  CHECK(c.peeked);
   auto u = core.translate(c);
   CHECK(u.text == t.text);
+  CHECK(u.ms == t.ms);  // the peek's own, not translated again
   CHECK(core.recents(5).size() == 1);
   CHECK(!core.peek("Das Haus ist groß. Der Baum im Garten ist sehr alt und hoch geworden.").translate);  // two sentences
   o.peek = "words";

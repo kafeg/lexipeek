@@ -704,6 +704,9 @@ TEST_CASE("views: a phrase set to open on AI opens offline when the provider's k
   CHECK(first_state(c).by_ai);
   c.ai.no_key = true;
   CHECK(!first_state(c).by_ai);
+  c.ai.no_key = false, c.peeked = true;  // the icon's line translated it: the card opens on that translation (M12)
+  CHECK(!first_state(c).by_ai);
+  CHECK(first_state(c).has_method);
 }
 
 TEST_CASE("rich text as spans: an AI answer's light Markdown, an article's HTML") {

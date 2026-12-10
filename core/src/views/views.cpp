@@ -168,7 +168,8 @@ CardState first_state(const Card &c) {
   s.saved = c.saved;
   s.read_forms = c.prefs.read_forms;
   // Offline translation off (InkPeek's "off"): Translate is the AI translation, when AI is on.
-  s.by_ai = c.ai.translate && (c.mt_off || (c.kind == Card::Kind::phrase && c.prefs.phrase_open == "ai" && !c.ai.no_key));
+  // A phrase the icon's line translated opens on that translation (spec M12); AI translation stays in the menu.
+  s.by_ai = c.ai.translate && (c.mt_off || (c.kind == Card::Kind::phrase && c.prefs.phrase_open == "ai" && !c.ai.no_key && !c.peeked));
   return s;
 }
 

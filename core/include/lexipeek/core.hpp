@@ -142,6 +142,7 @@ struct Card {
   // The packs' languages for the badge's menu: the texts' into answer, the answers' (codes).
   std::vector<std::string> books = {}, answers = {};
   bool mt_off = false;  // offline translation is off: Translate is AI only
+  bool peeked = false;  // the last peek translates this text by this method: Translate opens on it, not on AI (spec M12)
   bool no_packs = false;  // no language pack installed: the card says so and opens Settings → Packs
   std::vector<Learned> study = {};  // the text is in the answer language: shown in the languages you learn (none: as before)
 };

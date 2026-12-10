@@ -83,6 +83,7 @@ struct Core::Impl {
   };
   std::mutex peek_mu;
   std::optional<Peeked> peeked;  // the last peek's translation (spec M12)
+  std::optional<Peeked> peeking;  // the last peek that translates (its translation done or on its way)
 
   // The text's language among the packs' book languages into answer (InkPeek's LangId.source): (lang, other). self:
   // the answer language is a candidate too (languages you learn), told by its packs into others.
@@ -414,6 +415,11 @@ Card Core::lookup(const Request &r) {
     }
   if (c.lang.empty() || c.lang == c.answer || c.mt_off) return c;
   std::tie(c.methods, c.method) = impl_->methods(c.lang, c.answer);
+  if (r.source != Source::peek && c.method) {
+    std::lock_guard pg(impl_->peek_mu);
+    auto &last = impl_->peeking;
+    c.peeked = last && last->text == c.text && last->to == c.answer && last->method == *c.method;
+  }
   return c;
 }
 
@@ -435,6 +441,8 @@ Peek Core::peek(const std::string &text) {
     if (std::count_if(all.begin(), all.end(), [](auto &s) { return !s.empty(); }) != 1) return p;
   }
   p.translate = true;
+  std::lock_guard g(impl_->peek_mu);
+  impl_->peeking = Impl::Peeked{c.text, c.answer, 0, *c.method, {}};
   return p;
 }
 
