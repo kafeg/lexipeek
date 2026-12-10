@@ -75,9 +75,18 @@ std::string short_meaning(const std::string &html, const std::string &headword, 
     if (!joined.empty()) return take(joined, 90);
   }
   // Wiktionary and most HTML dictionaries keep senses in <ol><li>; transcription and forms come before it in <ul>.
-  static const text::Regex ol("<ol[^>]*>.*?<li[^>]*>(.*?)(</li>|<ol|<ul)", true, true);
+  static const text::Regex ol("<ol[^>]*>.*?<li[^>]*>(.*?)(</li>|<ol|<ul)", true, true), sense_div("<div>([^<]+)</div>");
+  // WikDict: a sense's definition in the word's own language, then its translations in <div>s — those are the meaning.
+  auto sense = [&](const std::string &li) {
+    std::vector<std::string> out;
+    for (auto &d : sense_div.all(li))
+      if (auto t = trim(d.groups[1]); !t.empty() && std::find(out.begin(), out.end(), t) == out.end() && out.size() < 3) out.push_back(t);
+    std::string joined;
+    for (auto &t : out) joined += (joined.empty() ? "" : ", ") + t;
+    return joined.empty() ? clean(plain(li)) : joined;
+  };
   for (auto &x : ol.all(html))
-    if (auto c = clean(plain(x.groups[1])); length(c) > 1) return c;
+    if (auto c = sense(x.groups[1]); length(c) > 1) return c;
   // A leading [transcription] is not a sense (Mueller: "[went] _p. от go 1").
   static const text::Regex bracket("^\\[[^]]*]\\s*"), nl("\\r\\n|\\r|\\n"),
       skip("^(•\\s*)?(IPA|Hyphenation|Rhymes|Audio|Homophone|Anagrams|Etymology|МФА|Произношение|Семантические|Морфолог)|IPA:|МФА", true),

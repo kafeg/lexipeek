@@ -11,6 +11,12 @@
 - AI: Google's Gemini through an OpenAI-compatible address works with models that cannot turn thinking off: its
   error names no setting, so LexiPeek now asks again without the reasoning setting and then without JSON mode, as it
   does for other servers. Gemini's own error messages (a wrong key, say) are shown as it wrote them.
+- German nouns read right inside a sentence. Word by word, "aus unruhigen Träumen" reads Träumen as der Traum, not
+  the verb träumen (also Antworten, Fragen and about a thousand other noun forms). A word's card opens such a form's
+  noun first: "Wegen" shows der Weg, then the word wegen on a line of its own, as "Morgen" shows der Morgen, then
+  morgen. Dictionaries from FreeDict+WikDict show a word's translation, not its definition glued to it ("zum — to the").
+  Dictionary indexes are built again once, at the first look-up. "ist", "einen" and "zum" read as sein, ein and zu with
+  the language packs' newest version (Settings → Languages → Packs → Update).
 ### 0.2.417 — 2026-11-26
 - Read aloud: the computer's own voices, beside the natural one. Settings → Read aloud → Read with picks which of the
   two ▶ uses. A system voice speaks the moment ▶ is pressed — no model to download, nothing kept on disk, every

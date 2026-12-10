@@ -61,6 +61,7 @@ struct Entry {
   std::string word = "";          // the headword of its first article
   std::vector<Article> articles = {};  // its articles, parsed when they are a pack's
   Related related = {};           // the first headword's sections (packs only)
+  bool reading = false;           // another reading of the dictionary above: a line, not a full entry of its own
 };
 
 // A word of a sentence, word by word (separable verbs as one: "fängt … an" → "anfangen").

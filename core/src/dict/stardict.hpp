@@ -50,7 +50,7 @@ class StarDict {
 
  private:
   struct Entry {
-    std::string word;
+    std::string word, spelled;  // the headword; the key as the dictionary spells it (a headword or a .syn form)
     uint64_t off;
     uint32_t size;
   };

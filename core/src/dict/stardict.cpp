@@ -1,7 +1,9 @@
 #include "dict/stardict.hpp"
 #include <algorithm>
 #include <cstring>
+#include <set>
 #include <sstream>
+#include <tuple>
 #include <hash-library/sha1.h>
 #include <zlib.h>
 #include "text/text.hpp"
@@ -12,7 +14,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr char MAGIC[4] = {'I', 'P', 'K', '3'};
+constexpr char MAGIC[4] = {'I', 'P', 'K', '4'};  // 4: each key with its spelling in the dictionary
 
 // A whole gzip file inflated (an .idx.gz, a .dict.dz without dictzip chunks).
 std::string gunzip(const fs::path &p) {
@@ -222,7 +224,8 @@ StarDict::StarDict(const fs::path &ifo, const fs::path &work, bool pack) : ifo_(
 StarDict::~StarDict() = default;
 
 std::string StarDict::stamp() const {
-  std::string s;
+  std::string s(MAGIC, 4);  // another index format: built again
+  s += '\n';
   for (auto ext : {".ifo", ".idx", ".idx.gz", ".dict", ".dict.dz", ".syn", ".syn.dz"}) {
     fs::path p = base_.string() + ext;
     std::error_code ec;
@@ -267,29 +270,34 @@ void StarDict::build() {
     words.push_back(w);
   }
   auto word = [&](size_t i) { return std::string_view(idx).substr(words[i].at, words[i].len); };
-  std::vector<std::pair<std::string, uint32_t>> keys;
+  // (key, the spelling in the dictionary: a headword or a form in .syn, the headword's index)
+  std::vector<std::tuple<std::string, std::string, uint32_t>> keys;
   keys.reserve(words.size());
-  for (size_t i = 0; i < words.size(); i++) keys.emplace_back(text::norm_key(word(i)), static_cast<uint32_t>(i));
+  for (size_t i = 0; i < words.size(); i++) keys.emplace_back(text::norm_key(word(i)), std::string(word(i)), static_cast<uint32_t>(i));
   auto syn = maybe_gz(base_.string() + ".syn");
   for (size_t p = 0; p < syn.size();) {
     auto e = syn.find('\0', p);
     if (e == std::string::npos || e + 5 > syn.size()) break;
     auto w = be32(syn, e + 1);
-    if (w < words.size()) keys.emplace_back(text::norm_key(std::string_view(syn).substr(p, e - p)), w);
+    auto form = std::string(std::string_view(syn).substr(p, e - p));
+    if (w < words.size()) keys.emplace_back(text::norm_key(form), form, w);
     p = e + 5;
   }
   std::sort(keys.begin(), keys.end());
   keys.erase(std::unique(keys.begin(), keys.end()), keys.end());
   std::string blob;
   std::vector<uint32_t> pos;
-  for (auto &[k, w] : keys) {
+  for (auto &[k, spelled, w] : keys) {
     if (k.empty()) continue;
     pos.push_back(static_cast<uint32_t>(blob.size()));
     auto wd = word(w);
+    auto sp = spelled == k ? std::string() : spelled;  // empty: as the key
     put<uint16_t>(blob, static_cast<uint16_t>(k.size()));
     blob += k;
     put<uint16_t>(blob, static_cast<uint16_t>(wd.size()));
     blob += wd;
+    put<uint16_t>(blob, static_cast<uint16_t>(sp.size()));
+    blob += sp;
     put<uint64_t>(blob, words[w].off);
     put<uint32_t>(blob, words[w].size);
   }
@@ -322,10 +330,14 @@ std::string StarDict::key_at(size_t i) const {
 
 StarDict::Entry StarDict::entry_at(size_t i) const {
   size_t p = blob_ + get<uint32_t>(index_, 8 + 4 * i);
-  p += 2 + get<uint16_t>(index_, p);
+  auto key = index_.substr(p + 2, get<uint16_t>(index_, p));
+  p += 2 + key.size();
   auto wl = get<uint16_t>(index_, p);
-  Entry e{index_.substr(p + 2, wl), 0, 0};
+  Entry e{index_.substr(p + 2, wl), "", 0, 0};
   p += 2 + wl;
+  auto sl = get<uint16_t>(index_, p);
+  e.spelled = sl ? index_.substr(p + 2, sl) : key;
+  p += 2 + sl;
   e.off = get<uint64_t>(index_, p);
   e.size = get<uint32_t>(index_, p + 8);
   return e;
@@ -347,14 +359,19 @@ std::vector<Hit> StarDict::lookup(const std::string &query) {
   std::vector<Entry> all;
   for (auto i = lo; i < count_ && key_at(i) == key; i++) all.push_back(entry_at(i));
   if (all.empty()) return {};
-  // As InkPeek: the word as written > a capitalised word as its lower-case headword > a form of another word > another case.
+  // As InkPeek (docs/formats.md "Entries of a word in one dictionary"): the headword as written > a form spelled as
+  // written ("Wegen" → Weg) > a capitalised word as its lower-case headword > a form of another word > another case.
   static const text::Regex edge("^\\s+|\\s+$");
   auto q = edge.replace(query, "");
   auto lq = text::lower(q);
+  std::set<uint64_t> exact;
+  for (auto &e : all)
+    if (e.spelled == q) exact.insert(e.off);
   auto rank = [&](const Entry &e) {
     if (e.word == q) return 0;
-    if (lq != q && e.word == lq) return 1;
-    return text::lower(e.word) != lq ? 2 : 3;
+    if (exact.contains(e.off)) return 1;
+    if (lq != q && e.word == lq) return 2;
+    return text::lower(e.word) != lq ? 3 : 4;
   };
   std::vector<Entry> uniq;
   for (auto &e : all)

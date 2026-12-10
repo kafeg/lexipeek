@@ -126,6 +126,9 @@ TEST_CASE("short meaning of other dictionaries (InkPeek's Short.kt)") {
   // Wiktionary: the first sense of the first <ol>, up to ";"; the <ul> before it is not a sense.
   CHECK(dict::short_meaning("<ul><li>IPA: /haʊs/</li></ul><ol><li>A building for living in; a home.<ol><li>sub</li></ol></li></ol>", "house") ==
         "A building for living in");
+  // WikDict without a part of speech: each sense a definition in the word's own language, then its translations.
+  CHECK(dict::short_meaning("<div>/<font color=\"gray\">t͡sʊm</font>/<br>\n<ol><li>Kurzform von „zu dem“<div>to the</div></li>"
+                            "<li>Kurzform von „zu einem“<div>to a</div></li></ol></div>", "zum") == "to the");
   // Mueller: [transcription], _n., 1> marks out.
   CHECK(dict::short_meaning("house<br>[haʊs] _n. 1> дом; жилище<br>2> семья", "house") == "дом");
   CHECK(dict::short_meaning("<b>Haus</b><br>Noun<br>(n.) a building", "Haus") == "a building");

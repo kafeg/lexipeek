@@ -20,6 +20,16 @@ std::string Head::meaning() const {
   return i == std::string::npos ? "" : edge.replace(line.substr(i + std::string(" — ").size()), "");
 }
 
+std::vector<Hit> readings(const std::vector<Hit> &hits, const std::string &word) {
+  if (hits.empty()) return {};
+  std::vector<Hit> out{hits.front()};
+  auto lw = text::lower(word);
+  if (lw != word)
+    for (auto &h : hits)
+      if (h.word == lw && std::none_of(out.begin(), out.end(), [&](const Hit &o) { return o.word == h.word && o.html == h.html; })) out.push_back(h);
+  return out;
+}
+
 std::string first_translation(const std::string &line) {
   auto m = Head{"", line, ""}.meaning();
   int depth = 0;

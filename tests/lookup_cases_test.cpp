@@ -24,8 +24,14 @@ std::vector<std::string> split(const std::string &s, char sep) {
   return out;
 }
 
-// A data dir with one own dictionary of [words], each article "<p class="head">word — x</p>".
-fs::path data_of(const std::vector<std::string> &words, int n) {
+// A data dir with one own dictionary of [known], each article "<p class="head">word — x</p>"; "form>headword" is a form
+// in .syn.
+fs::path data_of(const std::vector<std::string> &known, int n) {
+  std::vector<std::string> words;
+  std::vector<std::pair<std::string, std::string>> forms;
+  for (auto &k : known)
+    if (auto at = k.find('>'); at != std::string::npos) forms.emplace_back(k.substr(0, at), k.substr(at + 1));
+    else words.push_back(k);
   auto d = fs::temp_directory_path() / ("lexipeek-lookup-cases-" + std::to_string(n));
   wipe(d);
   auto dir = d / "dicts-own" / "d";
@@ -43,6 +49,14 @@ fs::path data_of(const std::vector<std::string> &words, int n) {
   }
   std::ofstream(dir / "d.idx", std::ios::binary) << idx;
   std::ofstream(dir / "d.dict", std::ios::binary) << dict;
+  if (!forms.empty()) {
+    std::string syn;
+    for (auto &[f, h] : forms) {
+      syn += f + '\0';
+      be32(syn, static_cast<uint32_t>(std::find(sorted.begin(), sorted.end(), h) - sorted.begin()));
+    }
+    std::ofstream(dir / "d.syn", std::ios::binary) << syn;
+  }
   std::ofstream(dir / "d.ifo") << "StarDict's dict ifo file\nversion=3.0.0\nbookname=d\nwordcount=" << sorted.size()
                                << "\nidxfilesize=" << idx.size() << "\nsametypesequence=h\n";
   return d;
@@ -68,17 +82,22 @@ TEST_CASE("InkPeek's selection cases") {
       o.data = data;
       o.answer = "ru";
       std::string kind, title, query, words;
+      std::vector<std::string> shown;
       {
         Core core(o);
         auto card = core.lookup({c[1], Source::cli, "ru"});
         kind = kinds[static_cast<int>(card.kind)], title = card.title, query = card.text;
+        // A word: the headwords of the card's lines, in order (a capitalised word's lower-case one included).
+        if (kind == "word")
+          for (auto &e : card.entries) shown.push_back(e.word);
       }
       dict::Library lib(data / "dicts", data / "index-cases", dict::Own{{data / "dicts-own"}, {}, {}});
-      std::vector<std::string> shown;
-      if (kind == "word")
-        for (auto &[d, hits] : lib.lookup(query, "ru")) shown.push_back(hits.front().word);
-      else
-        for (auto &g : lib.gloss(query, "ru")) shown.push_back(g.word + (g.head ? "" : "?"));
+      // A word as the cases compare it: case and dashes aside.
+      static const text::Regex dash("\\p{Pd}");
+      auto key = [](const std::string &w) { return text::norm_key(dash.replace(w, "-")); };
+      if (kind != "word")
+        for (auto &g : lib.gloss(query, "ru"))
+          shown.push_back(g.word + (!g.head ? "?" : key(g.head->word) != key(g.word) ? "=" + g.head->word : ""));
       words = text::join(shown, "|");
       std::vector<std::string> got{kind, title, query, words}, want{c[2], c[3], c[4], c[5]};
       if (got != want) {

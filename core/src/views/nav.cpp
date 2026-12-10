@@ -68,7 +68,7 @@ CardStep CardNav::turn(int by) {
   if (state.tab != CardTab::dictionary) return {};
   if (p.key.empty()) {
     int to = state.entry_page + by;
-    if (state.full_entry && state.entry_open < 0 && to >= 0 && to < static_cast<int>(card_.entries.size())) state.entry_page = to;
+    if (state.full_entry && state.entry_open < 0 && to >= 0 && to < static_cast<int>(full_pages(card_).size())) state.entry_page = to;
     return {};
   }
   if (p.page + by < 0 || p.page + by >= p.pages) return {};

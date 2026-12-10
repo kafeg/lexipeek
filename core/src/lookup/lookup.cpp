@@ -293,7 +293,9 @@ Card Core::lookup(const Request &r) {
         else c.text = c.title = *d;
       }
     // One entry per dictionary (InkPeek's DictionaryPage): its first line, its articles, its first headword's sections.
-    auto add_entry = [&](dict::StarDict *d, const std::vector<dict::Hit> &hits) {
+    // reading: the hit this line shows (the first by default); the article has every hit, that one first.
+    auto add_entry = [&](dict::StarDict *d, std::vector<dict::Hit> hits, size_t reading = 0) {
+      if (reading) std::rotate(hits.begin(), hits.begin() + static_cast<long>(reading), hits.begin() + static_cast<long>(reading) + 1);
       Entry e;
       e.dictionary = dict_title(*d);
       e.id = d->id();
@@ -355,7 +357,14 @@ Card Core::lookup(const Request &r) {
         c.save_text = heads.front().word, c.save_line = heads.front().line;
         if (c.lang.empty()) c.lang = heads.front().book;
       }
-      for (auto &[d, hits] : lib.lookup(c.text, c.answer, c.lang)) add_entry(d, hits);
+      // A capitalised word: each dictionary's first entry, then its lower-case headword as a line of its own (InkPeek's readings).
+      for (auto &[d, hits] : lib.lookup(c.text, c.answer, c.lang)) {
+        auto first = c.entries.size();
+        for (auto &line : dict::readings(hits, c.text)) {
+          add_entry(d, hits, static_cast<size_t>(std::find_if(hits.begin(), hits.end(), [&](auto &h) { return h.word == line.word && h.html == line.html; }) - hits.begin()));
+          c.entries.back().reading = c.entries.size() - 1 > first;
+        }
+      }
     } else if (!c.lang.empty()) {
       const size_t limit = 60;
       for (auto &gl : lib.gloss(c.text, c.answer, limit, c.lang)) c.gloss.push_back(gloss_of(gl));

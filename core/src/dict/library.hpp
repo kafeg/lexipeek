@@ -28,6 +28,10 @@ std::string short_meaning(const std::string &html, const std::string &headword, 
 // An article's first line: a pack's own, else "word — its first meaning".
 std::optional<Head> head(const Hit &h);
 
+// A card's lines from one dictionary's hits of word (InkPeek's readings): the first, then a capitalised word's lower-case
+// headword ("Wegen": der Weg, then wegen; at a sentence's start either can be meant).
+std::vector<Hit> readings(const std::vector<Hit> &hits, const std::string &word);
+
 // A pack article's senses: "<ol><li>meaning<br><small>◆ example</small></li>…</ol>" as text.
 struct Sense {
   std::string text;

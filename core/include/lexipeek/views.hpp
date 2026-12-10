@@ -86,6 +86,9 @@ struct AiState {
 };
 enum class HeaderStyle { word, phrase, passage };
 
+// The full entries' pages: one per dictionary (its readings' lines are not), the entries' indexes.
+std::vector<int> full_pages(const Card &c);
+
 // The card's state in the shell; plain fields (no optionals) for Swift.
 struct CardState {
   CardTab tab = CardTab::translate;

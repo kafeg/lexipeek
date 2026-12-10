@@ -580,6 +580,8 @@ TEST_CASE("views: a dictionary's line opens only its full entry, ← comes back 
 
 TEST_CASE("views: full entries show one dictionary at a time, ◀ ▶ turn") {
   auto c = word();
+  c.entries.push_back({"InkPeek · de → ru", "haus — вариант Haus", "<b>haus</b> вариант Haus", "de-ru", "haus"});
+  c.entries.back().reading = true;  // a line of the list, not a page (InkPeek's pages per dictionary)
   c.entries.push_back({"Mueller", "Haus — дом", "<b>Haus</b> дом, здание", "mueller", "Haus"});
   CardNav n;
   n.look("Häusern", Source::input);

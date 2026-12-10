@@ -117,7 +117,7 @@ TEST_CASE("InkPeek's device cases") {
   CHECK(run > 50);
 }
 
-TEST_CASE("the card on the packs: the text's language first, one entry per dictionary, articles, sections") {
+TEST_CASE("the card on the packs: the text's language first, a dictionary's first entry, articles, sections") {
   const char *v = std::getenv("LEXIPEEK_MODELS");  // NOLINT(concurrency-mt-unsafe)
   if (!v || !*v || !fs::exists(fs::path(v) / "dicts/dict-de-ru") || !fs::exists(fs::path(v) / "dicts/dict-en-ru")) {
     MESSAGE("skipped: no dict-de-ru and dict-en-ru in LEXIPEEK_MODELS");
@@ -135,7 +135,8 @@ TEST_CASE("the card on the packs: the text's language first, one entry per dicti
   REQUIRE(!packs.empty());
   // English "hausen" (en → ru) is not a German word's entry.
   for (int i : packs) CHECK(c.entries[static_cast<size_t>(i)].dictionary == "InkPeek · de → ru");
-  CHECK(packs.size() == 1);
+  // Its first line is the word; a capitalised word's lower-case headword ("haus — вариант Haus") is a line of its own.
+  for (size_t i = 1; i < packs.size(); i++) CHECK(c.entries[static_cast<size_t>(packs[i])].word == "haus");
   int at = packs[0];
   auto &e = c.entries[static_cast<size_t>(at)];
   CHECK(e.word == "Haus");

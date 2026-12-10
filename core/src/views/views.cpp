@@ -172,6 +172,13 @@ CardState first_state(const Card &c) {
   return s;
 }
 
+std::vector<int> full_pages(const Card &c) {
+  std::vector<int> pages;
+  for (size_t i = 0; i < c.entries.size(); i++)
+    if (!c.entries[i].reading) pages.push_back(static_cast<int>(i));
+  return pages;
+}
+
 namespace {
 
 using Style = CardRow::Style;
@@ -225,8 +232,8 @@ std::vector<CardRow> section_page(const SectionPage &p) {
   return rows;
 }
 
-// The full entries' dictionary shown (kept inside the card's).
-int page_of(const Card &c, const CardState &s) { return std::clamp(s.entry_page, 0, std::max(0, static_cast<int>(c.entries.size()) - 1)); }
+// The full entries' page shown (kept inside the card's).
+int page_of(const Card &c, const CardState &s) { return std::clamp(s.entry_page, 0, std::max(0, static_cast<int>(full_pages(c).size()) - 1)); }
 
 // A word of a phrase (InkPeek's word by word): a form names itself first; a click opens its base form.
 CardRow gloss_row(const Card &c, const Gloss &g, bool divider) {
@@ -276,7 +283,7 @@ std::vector<CardRow> dictionary_rows(const Card &c, const CardState &s) {
     for (size_t i = 0; i < c.entries.size(); i++) {
       // One dictionary's line clicked: only its full entry; full entries: the one turned to.
       if (s.entry_open >= 0 && static_cast<int>(i) != s.entry_open) continue;
-      if (s.entry_open < 0 && s.full_entry && static_cast<int>(i) != page_of(c, s)) continue;
+      if (s.entry_open < 0 && s.full_entry && (c.entries[i].reading || static_cast<int>(i) != full_pages(c)[static_cast<size_t>(page_of(c, s))])) continue;
       bool full = s.full_entry || s.entry_open >= 0;
       auto &e = c.entries[i];
       // The selected form names itself first (InkPeek's line): "Häusern: das Haus (…) — дом".
@@ -471,14 +478,14 @@ CardView card_view(const Card &c, const CardState &s) {
     v.prev = p.page > 0, v.next = p.page + 1 < p.pages;
   }
   // Full entries, one dictionary at a time (InkPeek's): "1 / 3", ◀ ▶.
-  int n = static_cast<int>(c.entries.size());
+  int n = static_cast<int>(full_pages(c).size());
   if (dict && c.kind == Card::Kind::word && s.full_entry && !one && !in_section && n > 1) {
     int i = page_of(c, s);
     v.pager = digits(i + 1) + " / " + digits(n);
     v.prev = i > 0, v.next = i + 1 < n;
   }
   if (in_section) v.back = tr("card_back_entry");
-  else if (one && dict) v.back = tr(n > 1 ? "card_back_all" : "tab_dictionary");
+  else if (one && dict) v.back = tr(c.entries.size() > 1 ? "card_back_all" : "tab_dictionary");
   else if (!s.before.empty()) v.back = s.before;
   v.menu = v.tab == CardTab::translate && (!c.methods.empty() || c.ai.translate);
   if (v.menu) {

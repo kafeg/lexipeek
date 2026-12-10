@@ -32,6 +32,16 @@ TEST_CASE("head line of a pack article") {
   CHECK(!dict::head_line("<p>no head</p>"));
 }
 
+TEST_CASE("a card's lines from one dictionary: the first, then a capitalised word's lower-case headword") {
+  std::vector<dict::Hit> hits{{"Weg", "a"}, {"wegen", "b"}, {"Wege", "c"}};
+  auto r = dict::readings(hits, "Wegen");
+  REQUIRE(r.size() == 2);
+  CHECK(r[0].word == "Weg");
+  CHECK(r[1].word == "wegen");
+  CHECK(dict::readings({{"träumen", "a"}, {"Traum", "b"}}, "träume").size() == 1);  // a lower-case word: one line
+  CHECK(dict::readings({}, "Wegen").empty());
+}
+
 TEST_CASE("a first line's first translation (the line beside the icon)") {
   CHECK(dict::first_translation("das Haus (Hauses, мн. Häuser) — дом, здание, строение") == "дом");
   CHECK(dict::first_translation("das Ungeziefer — вредное насекомое, паразит") == "вредное насекомое");
