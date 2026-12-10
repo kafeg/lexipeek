@@ -1,13 +1,16 @@
 # Changelog
 
 ## 0.2 — 2026-11-02
-### Unreleased
+### 0.2.430 — 2026-12-10
 - Beside the icon can show a word's grammar before its translation, as its card's header has it: "das Haus (Hauses,
   pl. Häuser) — дом"; a form names itself, then its base form ("Häusern: das Haus (Hauses, pl. Häuser) — дом").
   Settings → Card → Opening → Grammar in the line, off by default. A long header gives up its forms first ("fand:
   finden (…) — находить"), so the translation always shows.
 - The icon at the selection waits for a slow translation: while its line says "…" it stays (a large model on a slower
   computer, or AI on a slow network, used to answer after the icon was gone); its 8 seconds start when the line arrives.
+- Windows: the icon at the selection and its line follow Settings → Appearance (dark or light), as the card does.
+- German: "seinem", "ihrem", "unserem" read as the possessive (sein: his), not the verb sein, with the language packs'
+  newest version (Settings → Languages → Packs → Update).
 
 ### 0.2.425 — 2026-12-10
 - The icon at the selection can show a translation right beside it, so a glance gives the meaning without opening the
