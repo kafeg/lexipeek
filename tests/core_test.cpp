@@ -206,9 +206,12 @@ TEST_CASE("settings: defaults, round trip, unknown fields kept") {
   CHECK(t.selection_icon);
   CHECK(t.selection_peek.empty());
   CHECK(!t.pin_moved);
+  CHECK(!t.selection_peek_grammar);
   s.selection_peek = "words";
+  s.selection_peek_grammar = true;
   CHECK(save_settings(d, s).empty());
   CHECK(load_settings(d).selection_peek == "words");
+  CHECK(load_settings(d).selection_peek_grammar);
   std::ifstream f(d / "settings.json");
   std::string all((std::istreambuf_iterator<char>(f)), {});
   CHECK(all.find("future") != std::string::npos);

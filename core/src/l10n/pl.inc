@@ -294,6 +294,8 @@
 {"peek_none", "Nic"},
 {"peek_words", "Tłumaczenie słowa"},
 {"peek_phrases", "Słowa i wyrażenia"},
+{"peek_grammar_t", "Gramatyka w wierszu"},
+{"peek_grammar_d", "Wiersz słowa zaczyna się od nagłówka jego karty: das Haus (Hauses, lm. Häuser) — dom."},
 {"pin_moved_t", "Zostaw przesuniętą kartę"},
 {"pin_moved_d", "Karta przeciągnięta w inne miejsce zostaje otwarta, jak przypięta."},
 {"look_history", "Historia"},

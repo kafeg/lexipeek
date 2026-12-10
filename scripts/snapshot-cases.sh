@@ -86,11 +86,16 @@ EOF
 }
 
 # The icon at a selection with its line beside it (spec M12; Mac only): peek = Beside the icon's choice (0 nothing, 1 a
-# word's translation, 2 words and phrases), pending=1 its "…" while the translation runs.
+# word's translation, 2 words and phrases), grammar=1 Grammar in the line, pending=1 its "…" while the translation runs.
 icon_cases() {
   cat <<EOF
 icon-word|icon?text=Häusern&peek=1
 icon-word-none|icon?text=Häusern&peek=0
+icon-word-grammar|icon?text=Haus&peek=1&grammar=1
+icon-form-grammar|icon?text=Häusern&peek=2&grammar=1
+icon-verb-grammar|icon?text=fand&peek=1&grammar=1
+icon-long-grammar|icon?text=zumachen&peek=1&grammar=1
+icon-phrase-grammar|icon?text=Ich mache die Tür zu&peek=2&grammar=1
 icon-phrase|icon?text=Ich mache die Tür zu&peek=2
 icon-phrase-words|icon?text=Ich mache die Tür zu&peek=1
 icon-pending|icon?text=Ich mache die Tür zu&peek=2&pending=1

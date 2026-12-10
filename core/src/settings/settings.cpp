@@ -131,6 +131,7 @@ Settings load_settings(const fs::path &data) {
     s.selection_icon = get(j, "selection_icon", s.selection_icon);
     s.selection_peek = get(j, "selection_peek", s.selection_peek);
     if (s.selection_peek != "words" && s.selection_peek != "phrases") s.selection_peek.clear();
+    s.selection_peek_grammar = get(j, "selection_peek_grammar", s.selection_peek_grammar);
     s.pin_moved = get(j, "pin_moved", s.pin_moved);
     s.mt_english = get(j, "mt_english", s.mt_english);
     s.first_run = get(j, "first_run", s.first_run);
@@ -198,6 +199,7 @@ std::string save_settings(const fs::path &data, const Settings &s) {
   j["open_at_login"] = s.open_at_login;
   j["selection_icon"] = s.selection_icon;
   j["selection_peek"] = s.selection_peek;
+  j["selection_peek_grammar"] = s.selection_peek_grammar;
   j["pin_moved"] = s.pin_moved;
   j["mt_english"] = s.mt_english;
   j["first_run"] = s.first_run;

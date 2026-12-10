@@ -325,6 +325,49 @@ TEST_CASE("peeker: a word's first translation beside the icon, nothing for a phr
   wipe(d);
 }
 
+TEST_CASE("peeker: grammar in the line — a word's card header before its translation, its forms give way when long") {
+  set_ui_language("en");
+  auto d = fs::temp_directory_path() / "lexipeek-session-peek-grammar";
+  wipe(d);
+  pack(d, "dict-de-ru",
+       {{"Baum", head("der Baum (Baum(e)s, pl. Bäume) — дерево")},
+        {"Haus", head("das Haus (Hauses, pl. Häuser) — дом, здание")},
+        {"Hof", head("Hof — двор")},
+        {"Kapitän", head("der Kapitän (Kapitäns, pl. Kapitäne) — капитан дальнего плавания, командир")},
+        {"finden", head("finden (findet, fand, hat gefunden) сильн. — находить, найти")},
+        {"Rechtsschutzversicherungsgesellschaft", head("die Rechtsschutzversicherungsgesellschaft (-, pl. -en) — страховая компания")}});
+  auto peek = [](app::Peeker &p, const std::string &text) {
+    p.ask(text);
+    until([&] { return p.poll(), !p.busy(); });
+    return p.view().line;
+  };
+  {
+    auto e = app::Engine::make(d.string(), app::device(16384, {"asimddp"}, "arm64"));
+    auto p = app::Peeker::make(e);
+    std::ofstream(d / "settings.json") << R"({"selection_peek": "words"})";
+    e.configure(d.string());
+    CHECK(peek(p, "Haus") == "дом");  // off: the line as before
+    std::ofstream(d / "settings.json") << R"({"selection_peek": "words", "selection_peek_grammar": true})";
+    e.configure(d.string());
+    // The card's own title, as card_view draws it.
+    auto c = e.core->lookup({"Haus", Source::cli});
+    CHECK(card_view(c, first_state(c)).title == "das Haus (Hauses, pl. Häuser)");
+    CHECK(peek(p, "Haus") == "das Haus (Hauses, pl. Häuser) — дом");
+    CHECK(peek(p, "Baum") == "der Baum (Baum(e)s, pl. Bäume) — дерево");
+    CHECK(peek(p, "Hof") == "двор");  // a header that is the word itself adds nothing
+    CHECK(peek(p, "Kapitän") == "der Kapitän (…) — капитан дальнего плавания");  // past 48 characters: the forms give way
+    CHECK(peek(p, "finden") == "finden (…) сильн. — находить");
+    CHECK(peek(p, "Rechtsschutzversicherungsgesellschaft") == "страховая компания");  // then the header
+    CHECK(peek(p, "Haus und Baum").empty());  // phrases: not touched
+    // Card → Grammar off: the card's title is the word, and so is the line's.
+    std::ofstream(d / "settings.json") << R"({"selection_peek": "words", "selection_peek_grammar": true, "card": {"grammar": false}})";
+    e.configure(d.string());
+    CHECK(peek(p, "Haus") == "дом");
+    CHECK(e.core->recents(5).empty());
+  }
+  wipe(d);
+}
+
 TEST_CASE("peeker: a card that opens on AI — the line is its AI translation, asked once; the card takes it, done or on its way") {
   set_ui_language("en");
   auto d = data("lexipeek-session-peek-ai");

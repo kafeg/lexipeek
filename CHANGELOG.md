@@ -1,6 +1,12 @@
 # Changelog
 
 ## 0.2 — 2026-11-02
+### Unreleased
+- Beside the icon can show a word's grammar before its translation, as its card's header has it: "das Haus (Hauses,
+  pl. Häuser) — дом"; a form names itself, then its base form ("Häusern: das Haus (Hauses, pl. Häuser) — дом").
+  Settings → Card → Opening → Grammar in the line, off by default. A long header gives up its forms first ("fand:
+  finden (…) — находить"), so the translation always shows.
+
 ### 0.2.425 — 2026-12-10
 - The icon at the selection can show a translation right beside it, so a glance gives the meaning without opening the
   card (Settings → Card → Opening → Beside the icon; off by default). "A word's translation": a selected word gets its

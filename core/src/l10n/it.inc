@@ -292,6 +292,8 @@
 {"peek_none", "Niente"},
 {"peek_words", "Traduzione di una parola"},
 {"peek_phrases", "Parole e frasi"},
+{"peek_grammar_t", "Grammatica nella riga"},
+{"peek_grammar_d", "La riga di una parola inizia con l'intestazione della sua scheda: das Haus (Hauses, pl. Häuser) — casa."},
 {"pin_moved_t", "Tieni una scheda spostata"},
 {"pin_moved_d", "Una scheda trascinata altrove resta aperta, come fissata."},
 {"look_history", "Cronologia"},

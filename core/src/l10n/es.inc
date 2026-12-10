@@ -292,6 +292,8 @@
 {"peek_none", "Nada"},
 {"peek_words", "Traducción de una palabra"},
 {"peek_phrases", "Palabras y frases"},
+{"peek_grammar_t", "Gramática en la línea"},
+{"peek_grammar_d", "La línea de una palabra empieza con la cabecera de su tarjeta: das Haus (Hauses, pl. Häuser) — casa."},
 {"pin_moved_t", "Conservar una tarjeta movida"},
 {"pin_moved_d", "Una tarjeta arrastrada a otro sitio sigue abierta, como fijada."},
 {"look_history", "Historial"},

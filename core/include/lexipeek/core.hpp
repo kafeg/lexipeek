@@ -172,6 +172,7 @@ struct CoreOptions {
   std::filesystem::path sync;        // the sync folder ("" = none)
   std::filesystem::path ai_replies;  // answers from files instead of a provider (snapshots, tests): ai/ai.hpp file_transport
   std::string peek;                  // beside the icon at the selection: Settings::selection_peek
+  bool peek_grammar = false;         // a word's line with its header: Settings::selection_peek_grammar
 };
 
 // What the icon at the selection shows beside it (spec M12): a word's first translation from the dictionaries, or, with

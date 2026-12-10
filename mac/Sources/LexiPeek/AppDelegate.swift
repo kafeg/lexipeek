@@ -114,6 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             if let i = Snapshot.icon(url) {
                 _ = lexipeek.app.choose(std.string(), "selection_peek", Int32(i.peek), lexipeek.SettingsState())
+                _ = lexipeek.app.toggle(std.string(), "selection_peek_grammar", i.grammar)
                 client.engine.configure(std.string())
                 icon.snap(i.text, pending: i.pending) { view in
                     Snapshot.write(view, "\(i.name).png")

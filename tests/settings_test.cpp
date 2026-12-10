@@ -275,8 +275,18 @@ TEST_CASE("settings: General — System and Hotkeys tabs; the icon on Card → O
   CHECK(row(settings_view(SettingsSection::card, 0, s, st), "selection_peek")->selected == 2);
   settings_choose(s, "selection_peek", 1, st);
   CHECK(s.selection_peek == "words");
+  // Grammar in the line: off by default, only while the line shows something.
+  REQUIRE(row(settings_view(SettingsSection::card, 0, s, st), "selection_peek_grammar"));
+  CHECK(!row(settings_view(SettingsSection::card, 0, s, st), "selection_peek_grammar")->on);
+  settings_toggle(s, "selection_peek_grammar", true);
+  CHECK(s.selection_peek_grammar);
+  CHECK(row(settings_view(SettingsSection::card, 0, s, st), "selection_peek_grammar")->on);
+  settings_choose(s, "selection_peek", 0, st);
+  CHECK(!row(settings_view(SettingsSection::card, 0, s, st), "selection_peek_grammar"));
+  settings_choose(s, "selection_peek", 1, st);
   settings_toggle(s, "selection_icon", false);
   CHECK(!row(settings_view(SettingsSection::card, 0, s, st), "selection_peek"));
+  CHECK(!row(settings_view(SettingsSection::card, 0, s, st), "selection_peek_grammar"));
   CHECK(row(settings_view(SettingsSection::card, 0, s, st), "pin_moved"));
   set_ui_platform("linux");
   settings_toggle(s, "selection_icon", true);

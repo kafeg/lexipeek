@@ -11,6 +11,8 @@
 #include "lexipeek/packs.hpp"
 #include "lexipeek/session.hpp"
 #include "lexipeek/store.hpp"
+#include "lexipeek/views.hpp"
+#include "dict/library.hpp"
 
 using namespace lexipeek;
 namespace fs = std::filesystem;
@@ -243,6 +245,32 @@ TEST_CASE("the line beside the icon translates by the method last picked in a ca
   CHECK(t.text == p.view().line);
   CHECK(!t.kept);
   CHECK(e.core->translate(c).ms == t.ms);  // the peek's translation both times (cli keeps nothing in the store)
+  wipe(d);
+}
+
+TEST_CASE("the line beside the icon with grammar: the card's header first, a form named before its base") {
+  if (!has("dicts/dict-de-ru")) return;
+  auto d = packs_of(models());
+  CoreOptions o;
+  o.data = d;
+  o.answer = "ru";
+  o.peek = "words";
+  o.peek_grammar = true;
+  Core core(o);
+  for (std::string w : {"Haus", "Häusern", "finden", "fand"}) {
+    auto c = core.lookup({w, Source::cli});
+    auto title = card_view(c, first_state(c)).title;
+    auto line = core.peek(w).line;
+    REQUIRE(!c.entries.empty());
+    auto tr = dict::first_translation(c.entries.front().line);
+    CHECK(line.ends_with(" — " + tr));  // the translation whole, at the end
+    CHECK(line.find(title.substr(0, title.find(" ("))) != std::string::npos);  // the card's own title
+    if (!c.base.empty()) CHECK(line.starts_with(w + ": "));
+  }
+  o.peek_grammar = false;
+  Core off(o);
+  auto c = off.lookup({"Häusern", Source::cli});
+  CHECK(off.peek("Häusern").line == dict::first_translation(c.entries.front().line));
   wipe(d);
 }
 

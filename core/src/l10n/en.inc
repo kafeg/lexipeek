@@ -292,6 +292,8 @@
 {"peek_none", "Nothing"},
 {"peek_words", "A word's translation"},
 {"peek_phrases", "Words and phrases"},
+{"peek_grammar_t", "Grammar in the line"},
+{"peek_grammar_d", "A word's line starts with its card's header: das Haus (Hauses, pl. Häuser) — house."},
 {"pin_moved_t", "Keep a moved card"},
 {"pin_moved_d", "A card dragged elsewhere stays open, as pinned."},
 {"look_history", "History"},

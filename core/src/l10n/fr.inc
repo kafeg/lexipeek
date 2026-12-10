@@ -292,6 +292,8 @@
 {"peek_none", "Rien"},
 {"peek_words", "Traduction d'un mot"},
 {"peek_phrases", "Mots et expressions"},
+{"peek_grammar_t", "Grammaire dans la ligne"},
+{"peek_grammar_d", "La ligne d'un mot commence par l'en-tête de sa carte : das Haus (Hauses, pl. Häuser) — maison."},
 {"pin_moved_t", "Garder une carte déplacée"},
 {"pin_moved_d", "Une carte déplacée ailleurs reste ouverte, comme épinglée."},
 {"look_history", "Historique"},

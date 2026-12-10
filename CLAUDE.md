@@ -48,7 +48,7 @@ fastText, llama.cpp, PCRE2 at InkPeek's commits), `tests/inkpeek` (InkPeek, test
   `<name>-end.png` when the body scrolls, then `<name>.done`; `&save=1` presses ☆ once the card is final, `&pin=1` pins it, `&method=fast|direct|llm` overrides the method, `\n` in a
   case's text is a line break, `lexipeek://noaccess` the no-Accessibility card,
   `lexipeek://window?page=lookup|words|phrases|history[&look=…]&snap=<name>` shoots the LexiPeek window,
-  `lexipeek://icon?text=…&peek=0|1|2[&pending=1]` the icon at the selection with its line (`icon_cases`, Mac only); no Esc/⌘P/outside-click closing; packs symlinked from
+  `lexipeek://icon?text=…&peek=0|1|2[&grammar=1][&pending=1]` the icon at the selection with its line (`icon_cases`, Mac only); no Esc/⌘P/outside-click closing; packs symlinked from
   `lexipeek://firstrun?step=<access|list|list-error|pair|download|error|done|done-later>&snap=<name>` draws that first-run
   step (a second instance on an empty data dir, packs.json / installed.json copied in as the steps go);
   the data dir — **only the packs** (`link_packs` in `snapshot-cases.sh`, an allow-list; never the store, logs, device,
@@ -226,7 +226,7 @@ fastText, llama.cpp, PCRE2 at InkPeek's commits), `tests/inkpeek` (InkPeek, test
   (one at a time for the process), AI answers at once, a newer request wins, a card's ← stops only its own translation by
   tag — and the shell polls it from its UI thread while `busy()` (Swift takes no callbacks). The line beside the icon at the
   selection (spec M12): `Core::peek` decides it with the card's own `first_state` / `card_asks` (offline translation or
-  AI's; `Source::peek` writes nothing; the last peek's translation and AI answer — a shared future, done or on its way —
+  AI's; a word's line, with Grammar in the line, starts with `card_view`'s title; `Source::peek` writes nothing; the last peek's translation and AI answer — a shared future, done or on its way —
   are what its card's `translate()` / `ask()` give) carried out by `app::Peeker` (the shell's AI key, as the card's) on
   the same two queues and an AI thread, polled by each shell's `SelectionIcon`.
   ☆: `Card`'s `save_text`/`save_kind`/`save_line` (InkPeek's `saveKey`, set in `lookup`), `Core::toggle_saved`.

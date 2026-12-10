@@ -88,6 +88,7 @@ struct Settings {
   bool open_at_login = false;
   bool selection_icon = true;  // a small icon next to a new selection opens the card
   std::string selection_peek;  // beside the icon (spec M12): "" nothing, "words" a word's translation, "phrases" also a phrase's
+  bool selection_peek_grammar = false;  // a word's line starts with its card's header: "das Haus (Hauses, pl. Häuser) — дом"
   bool pin_moved = false;       // a dragged card stays open, as pinned
   bool mt_english = false;      // Mozilla's English in between, under a translation through English
   bool first_run = false;       // the first-run window was finished once

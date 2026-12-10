@@ -292,6 +292,8 @@
 {"peek_none", "Nichts"},
 {"peek_words", "Übersetzung eines Wortes"},
 {"peek_phrases", "Wörter und Phrasen"},
+{"peek_grammar_t", "Grammatik in der Zeile"},
+{"peek_grammar_d", "Die Zeile eines Worts beginnt mit dem Kopf seiner Karte: das Haus (Hauses, Pl. Häuser) — house."},
 {"pin_moved_t", "Verschobene Karte behalten"},
 {"pin_moved_d", "Eine woandershin gezogene Karte bleibt offen, wie angeheftet."},
 {"look_history", "Verlauf"},

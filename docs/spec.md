@@ -494,7 +494,13 @@ Parity with InkPeek first, then the other OS, then a release when the owner says
   request per selected phrase), the second never does — so the cheap one is a choice of its own, and a phrase never gets
   less than a word.
   **A word:** the first translation of the card's first entry (its line after " — ", up to the first ", " or "; " outside
-  brackets: "das Haus (…) — дом, здание" → "дом"), from the dictionaries only. **A phrase** (Words and phrases): the
+  brackets: "das Haus (…) — дом, здание" → "дом"), from the dictionaries only. Under the menu while it is not Nothing,
+  **Grammar in the line** (off by default): a word's line starts with its card's header, the card's own title
+  (`card_view`: article, plural, verb forms — what the language's header has; Card → Grammar off: the base form), a
+  form after itself as the card names it: "Häusern: das Haus (Hauses, pl. Häuser) — дом", "der Baum (Baum(e)s, pl.
+  Bäume) — дерево"; a header that is only the word adds nothing ("двор"). Past 48 characters (about the 320 points
+  below) the header's forms in brackets give way ("fand: finden (…) сильн. — находить"), then the header: the
+  translation is never cut for it. Phrases are not touched. **A phrase** (Words and phrases): the
   phrase, or a passage of one sentence (our UAX #29), in the translation its card opens on, identical: the card's own
   choice, made by the same code (`first_state` / `card_asks` on the peek's card, with the shell's AI key). Card →
   Opening on the AI translation (and AI on, its key there): the line is the AI translation (the quick answer's

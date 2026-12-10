@@ -203,6 +203,7 @@ std::vector<SettingRow> opening(const Settings &s) {
   std::vector<std::string> peek_titles;
   for (auto &x : peeks) peek_titles.push_back(tr(x.second));
   if (s.selection_icon) rows.push_back(choice("selection_peek", tr("peek_t"), tr("peek_d"), peek_titles, index_of(peeks, s.selection_peek)));
+  if (s.selection_icon && !s.selection_peek.empty()) rows.push_back(toggle("selection_peek_grammar", tr("peek_grammar_t"), tr("peek_grammar_d"), s.selection_peek_grammar));
   if (ui_platform() == "linux") rows.resize(2);  // no icon at the selection there (spec M10)
   rows.push_back(toggle("pin_moved", tr("pin_moved_t"), tr("pin_moved_d"), s.pin_moved));
   return rows;
@@ -578,6 +579,7 @@ void settings_toggle(Settings &s, const std::string &key, bool on) {
   if (key == "mt_english") s.mt_english = on;
   else if (key == "grammar") s.card.grammar = on;
   else if (key == "selection_icon") s.selection_icon = on;
+  else if (key == "selection_peek_grammar") s.selection_peek_grammar = on;
   else if (key == "pin_moved") s.pin_moved = on;
   else if (key == "history") s.card.history = on;
   else if (key == "open_at_login") s.open_at_login = on;

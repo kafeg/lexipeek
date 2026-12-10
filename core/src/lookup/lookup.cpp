@@ -249,6 +249,7 @@ void Core::configure(const Settings &s, const std::optional<Device> &device) {
   impl_->o.ai = s.ai;
   impl_->o.study = s.study;
   impl_->o.peek = s.selection_peek;
+  impl_->o.peek_grammar = s.selection_peek_grammar;
   if (device) impl_->o.device = device;
 }
 
@@ -438,12 +439,35 @@ static ai::Query ai_query(const Card &card, ai::Ask a, const std::string &key) {
   return q;
 }
 
+// A word's line with its card's header first ("das Haus (Hauses, pl. Häuser) — дом"); too long, the header's forms
+// in brackets give way ("finden (…) сильн. — находить"), then the header: the translation stays whole.
+static std::string with_header(const Card &c, const std::string &line) {
+  constexpr size_t most = 48;  // characters: about the 320 points the shells give the line
+  auto chars = [](const std::string &x) { return static_cast<size_t>(std::count_if(x.begin(), x.end(), [](char ch) { return (ch & 0xC0) != 0x80; })); };
+  auto title = card_view(c, first_state(c)).title;
+  if (title == c.text && c.base.empty()) return line;
+  auto from = c.base.empty() ? std::string() : c.text + ": ";
+  if (auto full = from + title + " — " + line; chars(full) <= most) return full;
+  if (auto b = title.find(" ("); b != std::string::npos) {
+    int depth = 0;
+    for (auto i = b + 1; i < title.size(); i++) {
+      depth += title[i] == '(' ? 1 : title[i] == ')' ? -1 : 0;
+      if (depth) continue;
+      if (auto brief = from + title.substr(0, b) + " (…)" + title.substr(i + 1) + " — " + line; chars(brief) <= most) return brief;
+      break;
+    }
+  }
+  return line;
+}
+
 Peek Core::peek(const std::string &text, const std::string &key) {
   std::string mode;
+  bool grammar = false;
   AiSettings s;
   {
     std::lock_guard g(impl_->opt_mu);
     mode = impl_->o.peek;
+    grammar = impl_->o.peek_grammar;
     s = impl_->o.ai;
   }
   Peek p;
@@ -452,6 +476,7 @@ Peek Core::peek(const std::string &text, const std::string &key) {
   auto &c = p.card;
   if (!c.error.empty() || c.lang.empty() || c.lang == c.answer) return p;
   if (c.kind == Card::Kind::word && !c.entries.empty()) p.line = dict::first_translation(c.entries.front().line);
+  if (!p.line.empty() && grammar) p.line = with_header(c, p.line);
   if (!p.line.empty() || mode != "phrases") return p;
   if (c.kind == Card::Kind::passage) {
     auto all = mt::sentences(c.title.empty() ? c.text : c.title);
