@@ -29,6 +29,7 @@ class SelectionIcon {
   void show_at(const os::Selected &s, POINT at);
   void close();
   void draw(const app::PeekView &v);
+  void live(const app::PeekView &v);  // the core's life of this view: its seconds from now, none while the line runs
   void place();
   CoreClient &c_;
   app::Peeker peeker_;

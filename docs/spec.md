@@ -516,8 +516,9 @@ Parity with InkPeek first, then the other OS, then a release when the owner says
   newer selection (a card may be waiting for it); a failed one is asked again by the card.
   **Drawn:** one line right of the icon, in the system's font, cut with "…" at the end past 320 points (about 40
   characters) (the whole line in its tooltip); "…" dimmed while the translation runs; the whole frame is the button
-  that opens the card. With a line the icon goes after 8 s instead of 4; a click elsewhere, a key or a scroll still
-  closes it at once. A newer selection drops the older peek: its translation is skipped when it has not started, else ends unseen.
+  that opens the card. With a line the icon goes after 8 s instead of 4; while its "…" shows it stays (a slow method or
+  AI's answer is still seen), and its time starts when the line arrives or comes back empty (`PeekView::life`, one rule
+  for every shell); a click elsewhere, a key, a scroll or a new selection still closes it at once. A newer selection drops the older peek: its translation is skipped when it has not started, else ends unseen.
   **The core decides** (`Core::peek`: the line or a card to translate or ask AI about; `Core::translate` / `Core::ask`
   give a card the peek's result; `app::Peeker`: polled by the shell, its look-up and translation on the card sessions'
   queues — one model in memory, one translation at a time for the process);

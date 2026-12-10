@@ -425,6 +425,7 @@ struct Peeker::Impl {
   bool waiting = false;  // the UI thread's: the asked one has not ended
 
   void put(int n, PeekView v) {
+    v.life = v.pending ? 0 : v.line.empty() ? 4 : 8;
     std::lock_guard g(mu);
     if (n == request) inbox = {n, std::move(v)};  // an older one ending late never hides a newer one
   }
@@ -486,7 +487,7 @@ bool Peeker::poll() {
   }
   if (!got || got->first != i.request) return false;
   i.waiting = got->second.pending;
-  bool changed = got->second.line != i.view.line || got->second.pending != i.view.pending;
+  bool changed = got->second.line != i.view.line || got->second.pending != i.view.pending || got->second.life != i.view.life;
   i.view = got->second;
   return changed;
 }

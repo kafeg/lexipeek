@@ -300,8 +300,10 @@ TEST_CASE("peeker: a word's first translation beside the icon, nothing for a phr
     std::ofstream(d / "settings.json") << R"({"selection_peek": "words"})";
     e.configure(d.string());
     CHECK(peek(p, "Haus").line == "дом");
+    CHECK(p.view().life == 8);  // with a line the icon stays 8 s, without one 4 s
     CHECK(peek(p, "„Baum,“").line == "дерево");
     CHECK(peek(p, "Xyzzy").line.empty());
+    CHECK(p.view().life == 4);
     CHECK(peek(p, "das Haus").line == "дом");  // a word with its article
     CHECK(peek(p, "Haus und Baum").line.empty());  // a phrase: only with "phrases"
     // A newer ask wins: the older one's line never shows.
@@ -397,6 +399,7 @@ TEST_CASE("peeker: a card that opens on AI — the line is its AI translation, a
     CHECK(peek("Haus") == "дом");  // a word: its first translation, as before
     CHECK(calls == 0);
     CHECK(peek("Haus und Baum") == "дом и дерево");
+    CHECK(p.view().life == 8);  // the icon's 8 s start when the line arrives
     CHECK(calls == 1);
     CHECK(e.core->recents(5).empty());  // a peek is not a look
     // The card from the icon: the peek's answer, not asked again, kept now as any card's (History on).
@@ -417,6 +420,7 @@ TEST_CASE("peeker: a card that opens on AI — the line is its AI translation, a
     REQUIRE(until([&] { return calls == 2; }));
     p.poll();
     CHECK(p.view().pending);
+    CHECK(p.view().life == 0);  // the icon stays while the line runs: a slow answer is still seen
     p.cancel();  // the icon goes on the click
     s.look("Baum und Haus", Source::hotkey);
     until([&] { return s.poll(), s.nav().state.quick.asking; }, 5);

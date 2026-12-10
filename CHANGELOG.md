@@ -6,6 +6,8 @@
   pl. Häuser) — дом"; a form names itself, then its base form ("Häusern: das Haus (Hauses, pl. Häuser) — дом").
   Settings → Card → Opening → Grammar in the line, off by default. A long header gives up its forms first ("fand:
   finden (…) — находить"), so the translation always shows.
+- The icon at the selection waits for a slow translation: while its line says "…" it stays (a large model on a slower
+  computer, or AI on a slow network, used to answer after the icon was gone); its 8 seconds start when the line arrives.
 
 ### 0.2.425 — 2026-12-10
 - The icon at the selection can show a translation right beside it, so a glance gives the meaning without opening the

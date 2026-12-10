@@ -105,9 +105,10 @@ final class SelectionIcon {
         let p = String(lexipeek.app.ai_provider(std.string()))
         peeker.set_key(std.string(!p.isEmpty && Keychain.has(p) ? Keychain.current : ""))
         peeker.ask(std.string(s.text))
-        draw(lexipeek.app.PeekView(), at: NSPoint(x: at.x + 8, y: at.y + 10))
+        let v = lexipeek.app.PeekView()
+        draw(v, at: NSPoint(x: at.x + 8, y: at.y + 10))
         panel.orderFrontRegardless()
-        later(4)
+        live(v)
         poll()
     }
 
@@ -133,7 +134,7 @@ final class SelectionIcon {
         if peeker.poll() {
             let v = peeker.view()
             draw(v)
-            if !v.pending && !v.line.empty() { later(8) }
+            live(v)
         }
         if !peeker.busy() {
             polling?.invalidate()
@@ -146,11 +147,13 @@ final class SelectionIcon {
         polling = t
     }
 
-    private func later(_ seconds: Double) {
+    // The core's life of this view: its seconds from now, none while the line runs (spec M12).
+    private func live(_ v: lexipeek.app.PeekView) {
         hide?.cancel()
+        guard v.life > 0 else { return }
         let h = DispatchWorkItem { [weak self] in self?.close() }
         hide = h
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: h)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Double(v.life), execute: h)
     }
 
     func close() {

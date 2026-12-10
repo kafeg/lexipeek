@@ -22,7 +22,7 @@ SelectionIcon::SelectionIcon(CoreClient &client) : QToolButton(nullptr), peeker_
   connect(&poll_, &QTimer::timeout, this, [this] {
     if (peeker_.poll()) {
       draw(peeker_.view());
-      if (!peeker_.view().pending && !peeker_.view().line.empty()) hide_.start(8000);
+      live(peeker_.view());
     }
     if (!peeker_.busy()) poll_.stop();
   });
@@ -86,8 +86,13 @@ void SelectionIcon::show_at(const platform::Selected &s, QPoint at) {
   move(std::min(at.x() + 8, g.right() - width()), std::max(at.y() - 10 - height(), g.top()));
   show();
   platform::round(this);
-  hide_.start(4000);
+  live({});
   poll_.start();
+}
+
+void SelectionIcon::live(const app::PeekView &v) {
+  hide_.stop();
+  if (v.life > 0) hide_.start(v.life * 1000);
 }
 
 // The icon alone, or with its line cut at the end (the whole line in the tooltip): it grows to the right, on the screen.

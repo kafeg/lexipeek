@@ -29,6 +29,7 @@ class SelectionIcon : public QToolButton {
   void show_at(const platform::Selected &s, QPoint at);
   void close_icon();
   void draw(const app::PeekView &v);
+  void live(const app::PeekView &v);  // the core's life of this view: its seconds from now, none while the line runs
   app::Peeker peeker_;
   QTimer poll_;
   QPoint down_at_, up_at_;

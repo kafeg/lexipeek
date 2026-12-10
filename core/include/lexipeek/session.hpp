@@ -67,6 +67,7 @@ class CardSession {
 struct PeekView {
   std::string line;
   bool pending = false;
+  int life = 4;  // seconds the icon stays from this view on: 8 with a line, 0 while pending (until a click elsewhere, a key, a new selection)
 };
 
 // Core::peek for the icon at the selection on the card sessions' queues (one look-up, one translation at a time), polled

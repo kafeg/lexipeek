@@ -38,7 +38,6 @@ SelectionIcon::SelectionIcon(CoreClient &client) : c_(client), peeker_(app::Peek
   auto q = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
   hide_ = q.CreateTimer();
   hide_.IsRepeating(false);
-  hide_.Interval(std::chrono::seconds(4));
   hide_.Tick([this](auto &&, auto &&) { close(); });
   poll_ = q.CreateTimer();
   poll_.Interval(std::chrono::milliseconds(40));
@@ -46,11 +45,7 @@ SelectionIcon::SelectionIcon(CoreClient &client) : c_(client), peeker_(app::Peek
     if (peeker_.poll()) {
       auto v = peeker_.view();
       draw(v);
-      if (!v.pending && !v.line.empty()) {
-        hide_.Stop();
-        hide_.Interval(std::chrono::seconds(8));
-        hide_.Start();
-      }
+      live(v);
     }
     if (!peeker_.busy()) poll_.Stop();
   });
@@ -142,10 +137,15 @@ void SelectionIcon::show_at(const os::Selected &s, POINT at) {
   part<controls::Image>(root, L"Icon").Source(icon_image(px, root.ActualTheme() == xaml::ElementTheme::Dark ? IDI_TRAY_WHITE : IDI_TRAY_BLACK));
   draw({});
   window.AppWindow().Show(false);
-  hide_.Stop();
-  hide_.Interval(std::chrono::seconds(4));
-  hide_.Start();
+  live({});
   poll_.Start();
+}
+
+void SelectionIcon::live(const app::PeekView &v) {
+  hide_.Stop();
+  if (v.life <= 0) return;
+  hide_.Interval(std::chrono::seconds(v.life));
+  hide_.Start();
 }
 
 // The icon alone, or with its line (cut at the end, the whole line in its tooltip; "…" dimmed while it is translated).
