@@ -1,6 +1,13 @@
 # Changelog
 
 ## 0.2 — 2026-11-02
+### Unreleased
+- The icon at the selection can show a translation right beside it, so a glance gives the meaning without opening the
+  card (Settings → Card → Opening → Beside the icon; off by default). "A word's translation": a selected word gets its
+  first translation from the dictionaries. "Words and phrases": a selected phrase or sentence also gets its offline
+  translation, a moment later (a "…" while it runs); this loads the translation model, which the word choice never does.
+  A click on the icon or its line opens the card as before, with that translation already there. Nothing of it goes into
+  History. On macOS and Windows (Linux has no icon at the selection).
 ### 0.2.417 — 2026-11-26
 - Read aloud: the computer's own voices, beside the natural one. Settings → Read aloud → Read with picks which of the
   two ▶ uses. A system voice speaks the moment ▶ is pressed — no model to download, nothing kept on disk, every

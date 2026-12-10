@@ -75,6 +75,14 @@ struct Core::Impl {
   std::string notes_answer;
   ai::Transport transport;
   std::unique_ptr<anki::Sender> anki;  // last: its thread reads the store
+  struct Peeked {
+    std::string text, to;
+    std::int64_t ver = 0;
+    Method method = Method::fast;
+    Translation t;
+  };
+  std::mutex peek_mu;
+  std::optional<Peeked> peeked;  // the last peek's translation (spec M12)
 
   // The text's language among the packs' book languages into answer (InkPeek's LangId.source): (lang, other). self:
   // the answer language is a candidate too (languages you learn), told by its packs into others.
@@ -137,7 +145,7 @@ struct Core::Impl {
     auto manifest = packs.cached();
     auto installed = packs.installed();
     auto ver = answer_version(manifest, installed, from, to, method);
-    bool keep = card.source != Source::cli && card.prefs.history;  // History off: nothing is written
+    bool keep = card.source != Source::cli && card.source != Source::peek && card.prefs.history;  // History off: nothing is written
     bool pivot = method == Method::fast && mt::steps(from, to).size() > 1;
     bool show = false;
     {
@@ -154,15 +162,28 @@ struct Core::Impl {
       if (keep) store->put_answer(card.text, "en", section, en_ver, answer_model(Method::fast), e);
     };
     Translation t;
+    std::optional<Translation> peek;
+    {
+      std::lock_guard g(peek_mu);
+      if (peeked && peeked->text == card.text && peeked->to == to && peeked->ver == ver && peeked->method == method) peek = peeked->t;
+    }
     if (auto a = store->answer(card.text, to, section, ver)) {
       t = {mt::unlead_lines(src, *a), "", method_title(method), ""};  // kept by an older build: its ", " too
       t.kept = true;
+    } else if (peek) {
+      t = *peek;
+      if (keep) store->put_answer(card.text, to, section, ver, answer_model(method), t.text);
+      if (pivot && !t.english.empty()) keep_english(t.english);
     } else {
       auto start = std::chrono::steady_clock::now();
       t = tr->translate(from, to, src, method, tag);
       t.ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
       if (t.ok() && keep) store->put_answer(card.text, to, section, ver, answer_model(method), t.text);
       if (t.ok() && pivot && !t.english.empty()) keep_english(t.english);
+      if (t.ok() && card.source == Source::peek) {
+        std::lock_guard g(peek_mu);
+        peeked = Peeked{card.text, to, ver, method, t};
+      }
     }
     // Kept before the setting was on: only the English step now.
     if (pivot && show && en.empty() && t.ok())
@@ -217,6 +238,7 @@ void Core::configure(const Settings &s, const std::optional<Device> &device) {
   impl_->anki->configure(s.anki);
   impl_->o.ai = s.ai;
   impl_->o.study = s.study;
+  impl_->o.peek = s.selection_peek;
   if (device) impl_->o.device = device;
 }
 
@@ -354,7 +376,7 @@ Card Core::lookup(const Request &r) {
       if (d->answer() == c.answer) add(c.books, d->book());
     }
   // A text again in another language (the badge's menu) is not another look.
-  if (r.source != Source::cli && c.prefs.history && r.lang.empty() && r.answer.empty() && c.error.empty()) {
+  if (r.source != Source::cli && r.source != Source::peek && c.prefs.history && r.lang.empty() && r.answer.empty() && c.error.empty()) {
     auto kind = c.kind == Card::Kind::word ? "word" : "phrase";
     // Languages you learn: the first one's line (its translation for a phrase: Notes find it under its language).
     if (!c.study.empty()) impl_->store->seen(c.text, kind, c.study.front().lang, c.save_line, c.base);
@@ -384,6 +406,27 @@ Card Core::lookup(const Request &r) {
   if (c.lang.empty() || c.lang == c.answer || c.mt_off) return c;
   std::tie(c.methods, c.method) = impl_->methods(c.lang, c.answer);
   return c;
+}
+
+Peek Core::peek(const std::string &text) {
+  std::string mode;
+  {
+    std::lock_guard g(impl_->opt_mu);
+    mode = impl_->o.peek;
+  }
+  Peek p;
+  if (mode != "words" && mode != "phrases") return p;
+  p.card = lookup({text, Source::peek});
+  auto &c = p.card;
+  if (!c.error.empty() || c.lang.empty() || c.lang == c.answer) return p;
+  if (c.kind == Card::Kind::word && !c.entries.empty()) p.line = dict::first_translation(c.entries.front().line);
+  if (!p.line.empty() || mode != "phrases" || c.mt_off || !c.method) return p;
+  if (c.kind == Card::Kind::passage) {
+    auto all = mt::sentences(c.title.empty() ? c.text : c.title);
+    if (std::count_if(all.begin(), all.end(), [](auto &s) { return !s.empty(); }) != 1) return p;
+  }
+  p.translate = true;
+  return p;
 }
 
 Translation Core::translate(const Card &card, std::optional<Method> m, int tag) {

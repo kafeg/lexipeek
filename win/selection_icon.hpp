@@ -1,12 +1,13 @@
 // The icon at a new selection (Card → Opening, qt/selection_icon, mac SelectionIcon): after a drag or a double click in
 // another app the selection is read (UI Automation, never the clipboard) and a small icon appears by the cursor; a click
-// opens the card.
+// opens the card. Beside it, by the setting, the core's line (spec M12).
 #pragma once
 #include <atomic>
 #include <functional>
 #include <string>
 #include <vector>
 #include "core_client.hpp"
+#include "lexipeek/session.hpp"
 #include "lexipeek/os.hpp"
 #include "ui.hpp"
 
@@ -23,10 +24,13 @@ class SelectionIcon {
   void input(os::Input i);
   void show_at(const os::Selected &s, POINT at);
   void close();
+  void draw(const app::PeekView &v);
+  void place();
   CoreClient &c_;
-  POINT down_at_{}, up_at_{};
+  app::Peeker peeker_;
+  POINT down_at_{}, up_at_{}, at_{};
   ULONGLONG last_up_ = 0;
-  winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer hide_{nullptr}, read_{nullptr};
+  winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer hide_{nullptr}, read_{nullptr}, poll_{nullptr};
   std::atomic<bool> reading_ = false;
   os::Selected found_;
   std::vector<std::string> off_apps_;

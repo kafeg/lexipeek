@@ -20,6 +20,18 @@ std::string Head::meaning() const {
   return i == std::string::npos ? "" : edge.replace(line.substr(i + std::string(" — ").size()), "");
 }
 
+std::string first_translation(const std::string &line) {
+  auto m = Head{"", line, ""}.meaning();
+  int depth = 0;
+  for (size_t i = 0; i + 1 < m.size(); i++) {
+    char c = m[i];
+    if (c == '(' || c == '[') depth++;
+    else if ((c == ')' || c == ']') && depth > 0) depth--;
+    else if (depth == 0 && (c == ',' || c == ';') && m[i + 1] == ' ') return m.substr(0, i);
+  }
+  return m;
+}
+
 std::optional<std::string> head_line(const std::string &html) {
   static const text::Regex head("<p class=\"head\">(.*?)</p>");
   static const text::Regex edge("^\\s+|\\s+$");

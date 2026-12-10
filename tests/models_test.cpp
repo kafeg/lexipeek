@@ -8,7 +8,9 @@
 #include <thread>
 #include "temp.hpp"
 #include "lexipeek/mt.hpp"
+#include "lexipeek/packs.hpp"
 #include "lexipeek/session.hpp"
+#include "lexipeek/store.hpp"
 
 using namespace lexipeek;
 namespace fs = std::filesystem;
@@ -204,4 +206,33 @@ TEST_CASE("card session: the last method picked wins, a closed card's translatio
   settle(30000);
   CHECK(s.nav().state.translated);
   CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(10));
+}
+
+TEST_CASE("the line beside the icon: a phrase's offline translation, its card gets it at once, nothing written") {
+  if (!has("models/deen") || !has("langid.ftz")) return;
+  auto d = packs_of(models());
+  CoreOptions o;
+  o.data = d;
+  o.answer = "en";
+  o.method = Method::fast;
+  o.peek = "phrases";
+  Core core(o);
+  auto p = core.peek("Das Haus ist sehr groß.");
+  REQUIRE(p.translate);
+  CHECK(p.line.empty());
+  auto t = core.translate(p.card);
+  REQUIRE(t.ok());
+  CHECK(t.text.find("house") != std::string::npos);
+  CHECK(core.recents(5).empty());
+  CHECK(!core.store().answer(p.card.text, "en", "offline-de", answer_version(Packs(d, "").cached(), Packs(d, "").installed(), "de", "en", Method::fast)));
+  // The card opened from the icon: the peek's translation, kept now as any card's.
+  auto c = core.lookup({"Das Haus ist sehr groß.", Source::hotkey});
+  auto u = core.translate(c);
+  CHECK(u.text == t.text);
+  CHECK(core.recents(5).size() == 1);
+  CHECK(!core.peek("Das Haus ist groß. Der Baum im Garten ist sehr alt und hoch geworden.").translate);  // two sentences
+  o.peek = "words";
+  Core words(o);
+  CHECK(!words.peek("Das Haus ist sehr groß.").translate);
+  wipe(d);
 }

@@ -266,6 +266,24 @@ TEST_CASE("settings: General — System and Hotkeys tabs; the icon on Card → O
   p = settings_view(SettingsSection::card, 0, s, st);
   CHECK(row(p, "selection_icon"));
   CHECK(row(p, "pin_moved"));
+  // Beside the icon (M12): nothing by default, three choices, only while the icon is on.
+  REQUIRE(row(p, "selection_peek"));
+  CHECK(row(p, "selection_peek")->choices.size() == 3);
+  CHECK(row(p, "selection_peek")->selected == 0);
+  settings_choose(s, "selection_peek", 2, st);
+  CHECK(s.selection_peek == "phrases");
+  CHECK(row(settings_view(SettingsSection::card, 0, s, st), "selection_peek")->selected == 2);
+  settings_choose(s, "selection_peek", 1, st);
+  CHECK(s.selection_peek == "words");
+  settings_toggle(s, "selection_icon", false);
+  CHECK(!row(settings_view(SettingsSection::card, 0, s, st), "selection_peek"));
+  CHECK(row(settings_view(SettingsSection::card, 0, s, st), "pin_moved"));
+  set_ui_platform("linux");
+  settings_toggle(s, "selection_icon", true);
+  CHECK(!row(settings_view(SettingsSection::card, 0, s, st), "selection_icon"));
+  CHECK(!row(settings_view(SettingsSection::card, 0, s, st), "selection_peek"));
+  CHECK(row(settings_view(SettingsSection::card, 0, s, st), "pin_moved"));
+  set_ui_platform("mac");
   settings_toggle(s, "selection_icon", true);
   CHECK(s.keep_model == 5);
   settings_choose(s, "keep_model", 4, {});

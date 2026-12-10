@@ -58,7 +58,7 @@ wait_for() {  # file, seconds; stops when the app has quit (another `pkill -x Le
   [ -e "$1" ]
 }
 
-cases >"$TMP/cases"
+{ cases; icon_cases; } >"$TMP/cases"
 firstrun_cases >"$TMP/firstrun"
 ai_cases >"$TMP/ai_cases"
 ai_fixtures "$TMP/fixtures"

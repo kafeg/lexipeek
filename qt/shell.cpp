@@ -52,7 +52,7 @@ QIcon tray_icon(bool warn) {
 }
 }  // namespace
 
-Shell::Shell(CoreClient &client) : c_(client), popup_(client) {
+Shell::Shell(CoreClient &client) : c_(client), popup_(client), icon_(client) {
   QApplication::setQuitOnLastWindowClosed(false);
   QApplication::setWindowIcon(QIcon(":/icons/icon_256.png"));
   update_tray();

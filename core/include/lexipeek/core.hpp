@@ -23,7 +23,8 @@ namespace speech {
 class Speaker;
 }
 
-enum class Source { hotkey, input, service, url, extension, cli };
+// peek: the line beside the icon at the selection (spec M12) — like cli, it writes nothing (no look, no kept answer).
+enum class Source { hotkey, input, service, url, extension, cli, peek };
 
 struct Request {
   std::string text;
@@ -169,6 +170,15 @@ struct CoreOptions {
   std::map<std::string, std::vector<std::string>> study;  // languages you learn per answer language
   std::filesystem::path sync;        // the sync folder ("" = none)
   std::filesystem::path ai_replies;  // answers from files instead of a provider (snapshots, tests): ai/ai.hpp file_transport
+  std::string peek;                  // beside the icon at the selection: Settings::selection_peek
+};
+
+// What the icon at the selection shows beside it (spec M12): a word's first translation from the dictionaries, or, with
+// "phrases", the card's offline translation to run (translate(card), slow). Nothing to show: line "" and translate false.
+struct Peek {
+  std::string line;
+  bool translate = false;
+  Card card;
 };
 
 class Core {
@@ -182,6 +192,9 @@ class Core {
   void configure(const Settings &s, const std::optional<Device> &device = std::nullopt);
   // Fast (no model loads): language, dictionary, gloss, methods.
   Card lookup(const Request &r);
+  // Fast: the line beside the icon at the selection for the text, by the settings' selection_peek. Writes nothing; the
+  // last peek's translation is remembered, so its card's translate() gives it at once.
+  Peek peek(const std::string &text);
   LanguageGuess language(const std::string &text, const std::string &answer);
   // A section of the card's entry: page n (from 0) of its words with their meanings.
   SectionPage section(const Card &card, int entry, const std::string &key, int page);

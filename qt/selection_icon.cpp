@@ -10,13 +10,22 @@
 
 namespace lexipeek::qt {
 
-SelectionIcon::SelectionIcon() : QToolButton(nullptr) {
+SelectionIcon::SelectionIcon(CoreClient &client) : QToolButton(nullptr), peeker_(app::Peeker::make(client.engine)) {
   setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::WindowDoesNotAcceptFocus);
   setAttribute(Qt::WA_ShowWithoutActivating);
   setIcon(QIcon(":/icons/icon_32.png"));
   setIconSize(QSize(20, 20));
   setFixedSize(28, 28);
   setAutoRaise(true);
+  setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+  poll_.setInterval(40);
+  connect(&poll_, &QTimer::timeout, this, [this] {
+    if (peeker_.poll()) {
+      draw(peeker_.view());
+      if (!peeker_.view().pending && !peeker_.view().line.empty()) hide_.start(8000);
+    }
+    if (!peeker_.busy()) poll_.stop();
+  });
   setToolTip(t("lookup_service"));
   hide_.setSingleShot(true);
   connect(&hide_, &QTimer::timeout, this, &SelectionIcon::close_icon);
@@ -69,16 +78,38 @@ void SelectionIcon::input(platform::Input i) {
 
 void SelectionIcon::show_at(const platform::Selected &s, QPoint at) {
   found_ = s;
+  peeker_.ask(s.text);
+  draw({});
   auto *screen = QGuiApplication::screenAt(at);
   auto g = (screen ? screen : QGuiApplication::primaryScreen())->availableGeometry();
   move(std::min(at.x() + 8, g.right() - width()), std::max(at.y() - 10 - height(), g.top()));
   show();
   platform::round(this);
   hide_.start(4000);
+  poll_.start();
+}
+
+// The icon alone, or with its line cut at the end (the whole line in the tooltip): it grows to the right, on the screen.
+void SelectionIcon::draw(const app::PeekView &v) {
+  auto line = v.pending ? QString("…") : QString::fromStdString(v.line);
+  setText(fontMetrics().elidedText(line, Qt::ElideRight, 320));
+  setToolTip(v.pending || line.isEmpty() ? t("lookup_service") : line);
+  auto p = palette();
+  p.setColor(QPalette::ButtonText, QApplication::palette().color(v.pending ? QPalette::PlaceholderText : QPalette::ButtonText));
+  setPalette(p);
+  int w = line.isEmpty() ? 28 : 28 + fontMetrics().horizontalAdvance(text()) + 10;
+  if (w == width()) return;
+  setFixedSize(w, 28);
+  auto *screen = QGuiApplication::screenAt(pos());
+  auto g = (screen ? screen : QGuiApplication::primaryScreen())->availableGeometry();
+  if (x() + w > g.right()) move(std::max(g.left(), g.right() - w), y());
+  if (isVisible()) platform::round(this);
 }
 
 void SelectionIcon::close_icon() {
   hide_.stop();
+  poll_.stop();
+  peeker_.cancel();
   hide();
 }
 

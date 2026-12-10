@@ -1,9 +1,16 @@
 import AppKit
+import CxxStdlib
+import LexiPeekCore
 
 // The icon at a new selection (an option): after a drag or a double / triple click in another app, the selection is
-// read by Accessibility (never Cmd+C) and a small icon appears by the cursor; a click opens the card.
+// read by Accessibility (never Cmd+C) and a small icon appears by the cursor; a click opens the card. Beside it, by
+// the setting, the core's line (spec M12): a word's first translation or a phrase's offline translation.
 final class SelectionIcon {
+    private static let side: CGFloat = 28, maxLine: CGFloat = 320
     private let panel: NSPanel
+    private let label = NSTextField(labelWithString: "")
+    private var peeker: lexipeek.app.Peeker
+    private var polling: Timer?
     private var monitors: [Any] = []
     private var downAt = NSPoint.zero
     private var hide: DispatchWorkItem?
@@ -11,8 +18,9 @@ final class SelectionIcon {
     private var reading: Task<Void, Never>?
     var open: ((Selection.Result) -> Void)?
 
-    init() {
-        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 28, height: 28),
+    init(client: CoreClient) {
+        peeker = lexipeek.app.Peeker.make(client.engine)
+        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: Self.side, height: Self.side),
                         styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
         panel.level = .popUpMenu
         panel.isOpaque = false
@@ -22,15 +30,31 @@ final class SelectionIcon {
         let effect = NSVisualEffectView(frame: panel.contentRect(forFrameRect: panel.frame))
         effect.material = .popover
         effect.state = .active
-        effect.maskImage = NSImage(size: effect.frame.size, flipped: false) { r in
+        effect.autoresizingMask = [.width, .height]
+        let mask = NSImage(size: NSSize(width: 15, height: 15), flipped: false) { r in
             NSColor.black.setFill()
             NSBezierPath(roundedRect: r, xRadius: 7, yRadius: 7).fill()
             return true
         }
-        let button = NSButton(image: NSImage(named: "MenuBarIcon")!,
-                              target: self, action: #selector(clicked))
+        mask.capInsets = NSEdgeInsets(top: 7, left: 7, bottom: 7, right: 7)
+        mask.resizingMode = .stretch
+        effect.maskImage = mask
+        let glyph = NSImageView(frame: effect.bounds)
+        glyph.image = NSImage(named: "MenuBarIcon")
+        glyph.imageScaling = .scaleNone
+        glyph.autoresizingMask = [.maxXMargin]
+        effect.addSubview(glyph)
+        label.font = .systemFont(ofSize: NSFont.systemFontSize)
+        label.lineBreakMode = .byTruncatingTail
+        label.maximumNumberOfLines = 1
+        label.isHidden = true
+        effect.addSubview(label)
+        // The whole frame is the button: the icon and its line open the card.
+        let button = NSButton(title: "", target: self, action: #selector(clicked))
         button.isBordered = false
+        button.isTransparent = true
         button.frame = effect.bounds
+        button.autoresizingMask = [.width, .height]
         button.toolTip = L.t("lookup_service")
         effect.addSubview(button)
         panel.contentView = effect
@@ -78,22 +102,84 @@ final class SelectionIcon {
 
     private func show(_ s: Selection.Result, at: NSPoint) {
         found = s
-        let screen = NSScreen.screens.first { $0.frame.contains(at) }?.visibleFrame ?? .zero
-        var origin = NSPoint(x: at.x + 8, y: at.y + 10)
-        origin.x = min(origin.x, screen.maxX - 28)
-        origin.y = min(origin.y, screen.maxY - 28)
-        panel.setFrameOrigin(origin)
+        peeker.ask(std.string(s.text))
+        draw(lexipeek.app.PeekView(), at: NSPoint(x: at.x + 8, y: at.y + 10))
         panel.orderFrontRegardless()
+        later(4)
+        poll()
+    }
+
+    // The icon alone, or with its line: the panel grows to the right, kept on the screen.
+    private func draw(_ v: lexipeek.app.PeekView, at: NSPoint? = nil) {
+        let text = v.pending ? "…" : String(v.line)
+        label.stringValue = text
+        label.toolTip = v.pending ? nil : text
+        label.textColor = v.pending ? .secondaryLabelColor : .labelColor
+        label.isHidden = text.isEmpty
+        let fit = label.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: CGFloat.greatestFiniteMagnitude, height: Self.side)) ?? .zero
+        let width = text.isEmpty ? Self.side : Self.side + min(ceil(fit.width), Self.maxLine) + 8
+        var origin = at ?? panel.frame.origin
+        if let screen = NSScreen.screens.first(where: { $0.frame.contains(origin) })?.visibleFrame {
+            origin = NSPoint(x: max(screen.minX, min(origin.x, screen.maxX - width)), y: min(origin.y, screen.maxY - Self.side))
+        }
+        panel.setFrame(NSRect(origin: origin, size: NSSize(width: width, height: Self.side)), display: true)
+        let h = ceil(fit.height)
+        label.frame = NSRect(x: Self.side, y: (Self.side - h) / 2, width: width - Self.side - 8, height: h)
+    }
+
+    private func poll() {
+        if peeker.poll() {
+            let v = peeker.view()
+            draw(v)
+            if !v.pending && !v.line.empty() { later(8) }
+        }
+        if !peeker.busy() {
+            polling?.invalidate()
+            polling = nil
+            return
+        }
+        guard polling == nil else { return }
+        let t = Timer(timeInterval: 0.04, repeats: true) { [weak self] _ in self?.poll() }
+        RunLoop.main.add(t, forMode: .common)
+        polling = t
+    }
+
+    private func later(_ seconds: Double) {
         hide?.cancel()
         let h = DispatchWorkItem { [weak self] in self?.close() }
         hide = h
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: h)
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: h)
     }
 
     func close() {
         reading?.cancel()
         hide?.cancel()
+        peeker.cancel()
+        polling?.invalidate()
+        polling = nil
         panel.orderOut(nil)
+    }
+
+    // Snapshot mode: the icon for a selection of text, off every screen; then its view once the line is final.
+    func snap(_ text: String, pending: Bool, then: @escaping (NSView?) -> Void) {
+        found = Selection.Result(text: text, bounds: nil)
+        var v = lexipeek.app.PeekView()
+        v.pending = pending
+        if !pending { peeker.ask(std.string(text)) }
+        draw(v, at: Snapshot.away)
+        panel.orderFrontRegardless()
+        Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] t in
+            guard let self else { return t.invalidate() }
+            if !pending {
+                if self.peeker.poll() { self.draw(self.peeker.view()) }
+                if self.peeker.busy() { return }
+            }
+            t.invalidate()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                then(self.panel.contentView)
+                self.panel.orderOut(nil)
+            }
+        }
     }
 
     @objc private func clicked() {

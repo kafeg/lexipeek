@@ -283,3 +283,44 @@ TEST_CASE("card session: AI translation picked in the card, the provider's key p
   }
   wipe(d);
 }
+
+TEST_CASE("peeker: a word's first translation beside the icon, nothing for a phrase without a model, nothing written") {
+  set_ui_language("en");
+  auto d = data("lexipeek-session-peek");
+  auto peek = [](app::Peeker &p, const std::string &text) {
+    p.ask(text);
+    CHECK(p.busy());
+    until([&] { return p.poll(), !p.busy(); });
+    return p.view();
+  };
+  {
+    auto e = app::Engine::make(d.string(), app::device(16384, {"asimddp"}, "arm64"));
+    auto p = app::Peeker::make(e);
+    CHECK(peek(p, "Haus").line.empty());  // Nothing: the default
+    std::ofstream(d / "settings.json") << R"({"selection_peek": "words"})";
+    e.configure(d.string());
+    CHECK(peek(p, "Haus").line == "дом");
+    CHECK(peek(p, "„Baum,“").line == "дерево");
+    CHECK(peek(p, "Xyzzy").line.empty());
+    CHECK(peek(p, "das Haus").line == "дом");  // a word with its article
+    CHECK(peek(p, "Haus und Baum").line.empty());  // a phrase: only with "phrases"
+    // A newer ask wins: the older one's line never shows.
+    p.ask("Baum");
+    p.ask("Haus");
+    until([&] { return p.poll(), !p.busy(); });
+    CHECK(p.view().line == "дом");
+    p.ask("Baum");
+    p.cancel();
+    CHECK(!p.busy());
+    CHECK(p.view().line.empty());
+
+    std::ofstream(d / "settings.json") << R"({"selection_peek": "phrases"})";
+    e.configure(d.string());
+    CHECK(peek(p, "Haus").line == "дом");
+    auto v = peek(p, "das Haus steht");  // no model here: no method, so nothing to translate
+    CHECK(v.line.empty());
+    CHECK(!v.pending);
+    CHECK(e.core->recents(5).empty());  // a peek is not a look
+  }
+  wipe(d);
+}

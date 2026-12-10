@@ -63,4 +63,26 @@ class CardSession {
   std::shared_ptr<Impl> impl_;
 };
 
+// The line beside the icon at the selection (spec M12), drawn by the shell: pending while a translation runs.
+struct PeekView {
+  std::string line;
+  bool pending = false;
+};
+
+// Core::peek for the icon at the selection on the card sessions' queues (one look-up, one translation at a time), polled
+// on the shell's UI thread like CardSession: a newer ask turns an older one into a no-op.
+class Peeker {
+ public:
+  static Peeker make(const Engine &e);
+  void ask(const std::string &text);
+  void cancel();  // the icon went: what is on its way is dropped
+  bool poll();    // true when the view changed
+  bool busy() const;
+  PeekView view() const;
+
+ private:
+  struct Impl;
+  std::shared_ptr<Impl> impl_;
+};
+
 }  // namespace lexipeek::app

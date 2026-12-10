@@ -1,17 +1,21 @@
 // The icon at a new selection (Card → Opening, mac SelectionIcon): after a drag or a double click in another app the
 // selection is read (UI Automation, never the clipboard) and a small icon appears by the cursor; a click opens the card.
+// Beside it, by the setting, the core's line (spec M12): the button's text.
 #pragma once
 #include <QFutureWatcher>
 #include <QTimer>
 #include <QToolButton>
+#include "lexipeek/session.hpp"
 #include "platform.hpp"
 
 namespace lexipeek::qt {
 
+class CoreClient;
+
 class SelectionIcon : public QToolButton {
   Q_OBJECT
  public:
-  SelectionIcon();
+  explicit SelectionIcon(CoreClient &client);
   void set_enabled(bool on, std::vector<std::string> off_apps);
 
  signals:
@@ -21,6 +25,9 @@ class SelectionIcon : public QToolButton {
   void input(platform::Input i);
   void show_at(const platform::Selected &s, QPoint at);
   void close_icon();
+  void draw(const app::PeekView &v);
+  app::Peeker peeker_;
+  QTimer poll_;
   QPoint down_at_, up_at_;
   qint64 last_up_ = 0;
   QTimer hide_;

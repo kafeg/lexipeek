@@ -137,6 +137,7 @@ Engine Engine::make(const std::string &data, const Device &d) {
   o.card = s.card;
   o.ai = s.ai;
   o.study = s.study;
+  o.peek = s.selection_peek;
   o.sync = text::path_of(s.sync);
   o.translator.idle_bergamot = o.translator.idle_llm = std::chrono::minutes(s.keep_model);
   if (auto *r = std::getenv("LEXIPEEK_AI_REPLIES")) o.ai_replies = r;

@@ -2,11 +2,13 @@
 #include "lexipeek/l10n.hpp"
 #include "lexipeek/speech.hpp"
 #include "lexipeek/views.hpp"
+#include <algorithm>
 #include <atomic>
 #include <condition_variable>
 #include <deque>
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -411,5 +413,68 @@ bool CardSession::looking() const { return impl_->waiting && !impl_->nav.has_car
 bool CardSession::has_card() const { return impl_->nav.has_card(); }
 CardNav CardSession::nav() const { return impl_->nav; }
 CardView CardSession::view() const { return impl_->nav.has_card() ? card_view(impl_->nav.card(), impl_->nav.state) : CardView{}; }
+
+struct Peeker::Impl {
+  Engine e;
+  int tag = Engine::new_tag();
+  std::atomic<int> request{0};
+  std::mutex mu;
+  std::optional<std::pair<int, PeekView>> inbox;  // the newest arrival and its request
+  PeekView view;
+  bool waiting = false;  // the UI thread's: the asked one has not ended
+
+  void put(int n, PeekView v) {
+    std::lock_guard g(mu);
+    if (n == request) inbox = {n, std::move(v)};  // an older one ending late never hides a newer one
+  }
+};
+
+Peeker Peeker::make(const Engine &e) {
+  Peeker p;
+  p.impl_ = std::make_shared<Impl>();
+  p.impl_->e = e;
+  return p;
+}
+
+void Peeker::ask(const std::string &text) {
+  auto i = impl_;
+  int n = ++i->request;
+  i->view = {}, i->waiting = true;
+  lookups().add([i, n, text] {
+    if (n != i->request) return;
+    auto p = i->e.core->peek(text);
+    if (!p.translate) return i->put(n, {p.line, false});
+    i->put(n, {"", true});
+    translations().add([i, n, card = std::move(p.card)] {
+      if (n != i->request) return;  // a newer selection: no model loaded for this one
+      auto t = i->e.core->translate(card, std::nullopt, i->tag);
+      auto line = t.ok() ? t.text : "";
+      std::replace(line.begin(), line.end(), '\n', ' ');
+      i->put(n, {line, false});
+    });
+  });
+}
+
+void Peeker::cancel() {
+  ++impl_->request;
+  impl_->view = {}, impl_->waiting = false;
+}
+
+bool Peeker::poll() {
+  auto &i = *impl_;
+  std::optional<std::pair<int, PeekView>> got;
+  {
+    std::lock_guard g(i.mu);
+    got.swap(i.inbox);
+  }
+  if (!got || got->first != i.request) return false;
+  i.waiting = got->second.pending;
+  bool changed = got->second.line != i.view.line || got->second.pending != i.view.pending;
+  i.view = got->second;
+  return changed;
+}
+
+bool Peeker::busy() const { return impl_->waiting; }
+PeekView Peeker::view() const { return impl_->view; }
 
 }  // namespace lexipeek::app

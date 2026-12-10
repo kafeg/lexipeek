@@ -47,7 +47,8 @@ fastText, llama.cpp, PCRE2 at InkPeek's commits), `tests/inkpeek` (InkPeek, test
   `<dir>/request` (not `open`: an installed copy would take the URL), writes `<name>.png`,
   `<name>-end.png` when the body scrolls, then `<name>.done`; `&save=1` presses ☆ once the card is final, `&pin=1` pins it, `&method=fast|direct|llm` overrides the method, `\n` in a
   case's text is a line break, `lexipeek://noaccess` the no-Accessibility card,
-  `lexipeek://window?page=lookup|words|phrases|history[&look=…]&snap=<name>` shoots the LexiPeek window; no Esc/⌘P/outside-click closing; packs symlinked from
+  `lexipeek://window?page=lookup|words|phrases|history[&look=…]&snap=<name>` shoots the LexiPeek window,
+  `lexipeek://icon?text=…&peek=0|1|2[&pending=1]` the icon at the selection with its line (`icon_cases`, Mac only); no Esc/⌘P/outside-click closing; packs symlinked from
   `lexipeek://firstrun?step=<access|list|list-error|pair|download|error|done|done-later>&snap=<name>` draws that first-run
   step (a second instance on an empty data dir, packs.json / installed.json copied in as the steps go);
   the data dir — **only the packs** (`link_packs` in `snapshot-cases.sh`, an allow-list; never the store, logs, device,
@@ -223,7 +224,9 @@ fastText, llama.cpp, PCRE2 at InkPeek's commits), `tests/inkpeek` (InkPeek, test
   every step ("←", sections, methods, the badge's re-lookup) as a `CardStep`; `app::CardSession` (`lexipeek/session.hpp`,
   `views/session.cpp`) carries the steps out for every shell — look-ups and sections on one queue, translations on another
   (one at a time for the process), AI answers at once, a newer request wins, a card's ← stops only its own translation by
-  tag — and the shell polls it from its UI thread while `busy()` (Swift takes no callbacks).
+  tag — and the shell polls it from its UI thread while `busy()` (Swift takes no callbacks). The line beside the icon at the
+  selection (spec M12): `Core::peek` (`Source::peek` writes nothing; the last peek's translation is remembered for its
+  card) carried out by `app::Peeker` on the same two queues, polled by each shell's `SelectionIcon`.
   ☆: `Card`'s `save_text`/`save_kind`/`save_line` (InkPeek's `saveKey`, set in `lookup`), `Core::toggle_saved`.
   The LexiPeek window (`MainWindow.swift`, menu bar → Open LexiPeek): Look up (an embedded `CardView`, its own
   `CardModel`) and Notes (`NotesPane.swift` draws `notes_view`, reloads on `.notesChanged` posted by the card). Each

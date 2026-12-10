@@ -85,6 +85,19 @@ window-passage|window?page=lookup&look=Der Hund schläft im Garten. Die Kinder s
 EOF
 }
 
+# The icon at a selection with its line beside it (spec M12; Mac only): peek = Beside the icon's choice (0 nothing, 1 a
+# word's translation, 2 words and phrases), pending=1 its "…" while the translation runs.
+icon_cases() {
+  cat <<EOF
+icon-word|icon?text=Häusern&peek=1
+icon-word-none|icon?text=Häusern&peek=0
+icon-phrase|icon?text=Ich mache die Tür zu&peek=2
+icon-phrase-words|icon?text=Ich mache die Tür zu&peek=1
+icon-pending|icon?text=Ich mache die Tür zu&peek=2&pending=1
+icon-sentence|icon?text=Der Hund schläft im Garten, während die Kinder draußen bis spät in den Abend hinein spielen.&peek=2
+EOF
+}
+
 # The first-run window on an empty data dir: name | step | a file of the data dir copied in before it.
 firstrun_cases() {
   cat <<EOF

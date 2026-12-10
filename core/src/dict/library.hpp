@@ -17,6 +17,9 @@ struct Head {
   std::string meaning() const;
 };
 
+// A first line's first translation (spec M12): its meaning up to the first ", " or "; " outside brackets ("" none).
+std::string first_translation(const std::string &line);
+
 // The pack's first line of an article ("<p class=\"head\">…</p>") as text, if any.
 std::optional<std::string> head_line(const std::string &html);
 // Another dictionary's first meaning as one short line (InkPeek's shortMeaning: WikDict, Wiktionary, Mueller); pos picks

@@ -16,6 +16,8 @@ using Kind = SettingRow::Kind;
 // Choices: the value and its text's key.
 const std::vector<std::pair<std::string, std::string>> phrase_opens{{"offline", "open_offline"}, {"ai", "open_ai"},       {"dict", "open_dict"},
                                                                     {"analysis", "a_analysis"},  {"context", "a_context"}};
+// Beside the icon at the selection (spec M12): nothing, a word's translation, words and phrases.
+const std::vector<std::pair<std::string, std::string>> peeks{{"", "peek_none"}, {"words", "peek_words"}, {"phrases", "peek_phrases"}};
 // The "method" choice's indexes: none (the first available), the methods, off.
 const std::vector<std::string> methods{"", "fast", "direct", "llm", "off"};
 const std::vector<int> widths{360, 400, 460, 520};
@@ -197,9 +199,12 @@ std::vector<SettingRow> opening(const Settings &s) {
   for (auto &x : o) titles.push_back(tr(x.second) + (x.first == "analysis" || x.first == "context" ? " " + tr("tab_ai") : ""));
   std::vector<SettingRow> rows{choice("phrase_open", tr("phrase_open"), tr("phrase_open_about"), titles, index_of(o, s.card.phrase_open)),
           toggle("history", tr("look_history"), tr("look_history_d"), s.card.history),
-          toggle("selection_icon", tr("icon_t"), tr("icon_d"), s.selection_icon),
-          toggle("pin_moved", tr("pin_moved_t"), tr("pin_moved_d"), s.pin_moved)};
-  if (ui_platform() == "linux") rows.erase(rows.begin() + 2);  // no icon at the selection there (spec M10)
+          toggle("selection_icon", tr("icon_t"), tr("icon_d"), s.selection_icon)};
+  std::vector<std::string> peek_titles;
+  for (auto &x : peeks) peek_titles.push_back(tr(x.second));
+  if (s.selection_icon) rows.push_back(choice("selection_peek", tr("peek_t"), tr("peek_d"), peek_titles, index_of(peeks, s.selection_peek)));
+  if (ui_platform() == "linux") rows.resize(2);  // no icon at the selection there (spec M10)
+  rows.push_back(toggle("pin_moved", tr("pin_moved_t"), tr("pin_moved_d"), s.pin_moved));
   return rows;
 }
 
@@ -620,6 +625,7 @@ void settings_choose(Settings &s, const std::string &key, int i, const SettingsS
   // Behind a first "Off" / "Fill in from a preset…".
   auto at1 = [&](const auto &xs) { return xs.at(static_cast<size_t>(std::clamp(i - 1, 0, static_cast<int>(xs.size()) - 1))); };
   if (key == "answer") s.answer = at(answer_codes(s, st));
+  else if (key == "selection_peek") s.selection_peek = at(peeks).first;
   else if (key == "study") {
     auto codes = study_choices(s, st);
     if (i <= 0 || codes.empty()) s.study.erase(s.answer);

@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var bag: [AnyCancellable] = []
     private var pressure: DispatchSourceMemoryPressure?
     private var trustTimer: Timer?
-    private let icon = SelectionIcon()
+    private lazy var icon = SelectionIcon(client: client)
     private var keysOK = true  // both hotkeys registered
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -110,6 +110,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let step = Snapshot.firstRun(url) {
                 if firstRunWindow == nil { openFirstRun() }
                 Snapshot.firstRun(firstRunWindow, firstRun, step)
+                continue
+            }
+            if let i = Snapshot.icon(url) {
+                _ = lexipeek.app.choose(std.string(), "selection_peek", Int32(i.peek), lexipeek.SettingsState())
+                client.engine.configure(std.string())
+                icon.snap(i.text, pending: i.pending) { view in
+                    Snapshot.write(view, "\(i.name).png")
+                    Snapshot.mark("\(i.name).done")
+                }
                 continue
             }
             if let w = Snapshot.window(url) {

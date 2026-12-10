@@ -216,7 +216,8 @@ a window on the wrong screen, and a clipboard overwritten by Cmd+C.
   one-line PopClip extension uses it); `lexipeek://input` opens the card with its input field.
 - **Icon at the selection** (an option, on by default): after a drag or a double / triple click in another app, the
   selection is read by Accessibility (never by Cmd+C: the clipboard is not touched) and a small icon appears next to
-  the cursor; a click on it opens the card; it goes after a few seconds, a click elsewhere or a key.
+  the cursor; a click on it opens the card; it goes after a few seconds, a click elsewhere or a key. **Beside the icon**
+  (M12, off by default): a word's first translation, or also a phrase's offline translation, on one line next to it.
 - **Per-app rules:** apps where the hotkey and the icon do nothing. An app that does not show its selection to
   Accessibility gets the card's input field with a line saying so (no ⌘C reading: it would touch the clipboard).
 - **☆ in the header** (★ when saved, a click or ⌘S toggles): a word is saved as its base form (InkPeek's `saveKey`:
@@ -249,8 +250,8 @@ a window on the wrong screen, and a clipboard overwritten by Cmd+C.
   installed pairs and whether it is downloaded, pairs no model covers, why this machine cannot run it; a click picks
   one, its Download button fetches its models with progress) · Other dictionaries (a folder, InkPeek's catalog of public
   sources, import; order, on / off) · **Card** — Opening (what a phrase opens on, as InkPeek's `phrase_open`; History — off: nothing
-  of what is opened is written, no look, no kept translation or AI answer, as InkPeek's; the icon at the selection; a
-  moved card stays) · Article (the dictionary view: short line or full entry, the header's grammar, the sections shown,
+  of what is opened is written, no look, no kept translation or AI answer, as InkPeek's; the icon at the selection and
+  what is beside it; a moved card stays) · Article (the dictionary view: short line or full entry, the header's grammar, the sections shown,
   dictionary order) · Appearance (the theme of the card and every window: as the system, light, dark; desktop: width,
   text size, font: the 4 kinds or any installed family, height limit) · **AI** — Connection (provider, the server's address
   or the program, the key, the model — typed or "Choose…" from the provider's list with a filter and "free only" —,
@@ -485,6 +486,26 @@ Parity with InkPeek first, then the other OS, then a release when the owner says
   every OS has its own list and its own place to set it, and the text of the engine's row names that place. **Linux
   reads nothing yet:** the Qt card has no ▶ at all (M10), and giving it one is its own step; `platform/linux` then says
   the text with `spd-say -w` (speech-dispatcher), else `espeak-ng`, as a process like `wl-paste --primary` is.
+- **M12 A line beside the icon** (the owner: the meaning without opening the card). Card → Opening, under the icon at
+  the selection (and only while it is on), a menu **Beside the icon**: **Nothing** (the default: the icon alone, as before) ·
+  **A word's translation** · **Words and phrases**. A ladder, not two separate cases: the third choice loads a translation
+  model on every selection of a phrase (memory, a few seconds of CPU), the second never does — so the cheap one is a
+  choice of its own, and a phrase never gets less than a word.
+  **A word:** the first translation of the card's first entry (its line after " — ", up to the first ", " or "; " outside
+  brackets: "das Haus (…) — дом, здание" → "дом"), from the dictionaries only. **A phrase** (Words and phrases): the
+  phrase, or a passage of one sentence (our UAX #29), by the card's offline method — the setting's, else the first
+  available; a word no dictionary knows goes the same way. More than one sentence, a text in the answer language, no
+  method (offline translation off, no model), an error: the icon alone. Never AI, never the network.
+  **Nothing is written:** a peek is not an opened card — no look in History, no kept translation (`Source::peek`); a
+  translation kept earlier comes back at once. The last peek's translation stays in memory, so a click on the icon opens
+  the card with it at once (and the card keeps it as any card's, History on).
+  **Drawn:** one line right of the icon, in the system's font, cut with "…" at the end past 320 points (about 40
+  characters) (the whole line in its tooltip); "…" dimmed while the translation runs; the whole frame is the button
+  that opens the card. With a line the icon goes after 8 s instead of 4; a click elsewhere, a key or a scroll still
+  closes it at once. A newer selection drops the older peek: its translation is skipped when it has not started, else ends unseen.
+  **The core decides** (`Core::peek`: the line or a card to translate; `app::Peeker`: polled by the shell, its look-up
+  and translation on the card sessions' queues — one model in memory, one translation at a time for the process);
+  Mac (`SelectionIcon.swift`), Windows' WinUI (`selection_icon.cpp`) and its Qt build. Linux has no icon (M10), so no row.
 - Then: releases (a `v*` tag → `.github/workflows/release.yml`: the macOS zip — ad-hoc signed until there is a
   Developer ID, then signed and notarised —, the Windows zip and the Linux tar.gz, with THIRD_PARTY_NOTICES.txt, on GitHub Releases;
   the update check stays on "Check now" only, never automatic) · AI models on a GPU (llama.cpp's Vulkan on Windows) ·

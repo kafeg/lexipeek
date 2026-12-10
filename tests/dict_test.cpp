@@ -32,6 +32,16 @@ TEST_CASE("head line of a pack article") {
   CHECK(!dict::head_line("<p>no head</p>"));
 }
 
+TEST_CASE("a first line's first translation (the line beside the icon)") {
+  CHECK(dict::first_translation("das Haus (Hauses, мн. Häuser) — дом, здание, строение") == "дом");
+  CHECK(dict::first_translation("das Ungeziefer — вредное насекомое, паразит") == "вредное насекомое");
+  CHECK(dict::first_translation("gehen — идти (в разн., знач.), ходить") == "идти (в разн., знач.)");
+  CHECK(dict::first_translation("the — чем + comp.; тем + comp.") == "чем + comp.");
+  CHECK(dict::first_translation("Kafka — Кафка") == "Кафка");
+  CHECK(dict::first_translation("1,5 — полтора") == "полтора");
+  CHECK(dict::first_translation("ist").empty());
+}
+
 TEST_CASE("separable verbs written apart") {
   auto bases = [](const std::string &f) -> std::vector<std::string> {
     if (f == "mache") return {"machen"};

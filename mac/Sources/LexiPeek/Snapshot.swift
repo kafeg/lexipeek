@@ -45,6 +45,15 @@ enum Snapshot {
         return (pages[v("page") ?? ""] ?? .lookup, v("snap") ?? "window", v("look"))
     }
 
+    // lexipeek://icon?text=<text>&peek=0|1|2[&pending=1]&snap=<name>: the icon at a selection of that text with Beside the
+    // icon's choice (spec M12); pending: its "…" while a translation runs.
+    static func icon(_ url: URL) -> (text: String, peek: Int, pending: Bool, name: String)? {
+        guard dir != nil, url.host == "icon" else { return nil }
+        let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        func v(_ n: String) -> String? { q.first { $0.name == n }?.value }
+        return (v("text") ?? "", Int(v("peek") ?? "") ?? 0, v("pending") == "1", v("snap") ?? "icon")
+    }
+
     // Reads the snapshot options of a lexipeek:// URL; true for lexipeek://unread and lexipeek://noaccess (the
     // selection-failed and no-Accessibility cards).
     static func take(_ url: URL) -> Bool {
