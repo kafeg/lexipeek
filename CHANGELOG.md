@@ -1,11 +1,11 @@
 # Changelog
 
 ## 0.2 — 2026-11-02
-### Unreleased
+### 0.2.423 — 2026-12-10
 - The icon at the selection can show a translation right beside it, so a glance gives the meaning without opening the
   card (Settings → Card → Opening → Beside the icon; off by default). "A word's translation": a selected word gets its
   first translation from the dictionaries. "Words and phrases": a selected phrase or sentence also gets its offline
-  translation, a moment later (a "…" while it runs); this loads the translation model, which the word choice never does.
+  translation (by the method last picked in a card), a moment later (a "…" while it runs); this loads the translation model, which the word choice never does.
   A click on the icon or its line opens the card with that translation already there, even when Card → Opening is the
   AI translation (that one stays in the translation menu). Nothing of it goes into History. On macOS and Windows (Linux has no icon at the selection).
 - AI: Google's Gemini through an OpenAI-compatible address works with models that cannot turn thinking off: its
