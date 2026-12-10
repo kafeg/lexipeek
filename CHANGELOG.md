@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.2 — 2026-11-02
-### 0.2.423 — 2026-12-10
+### 0.2.425 — 2026-12-10
 - The icon at the selection can show a translation right beside it, so a glance gives the meaning without opening the
   card (Settings → Card → Opening → Beside the icon; off by default). "A word's translation": a selected word gets its
   first translation from the dictionaries. "Words and phrases": a selected phrase or sentence also gets the translation
