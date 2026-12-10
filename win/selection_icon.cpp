@@ -137,6 +137,7 @@ void SelectionIcon::show_at(const os::Selected &s, POINT at) {
   }
   // The tray's glyph (the Mac's button shows its menu-bar one) in the theme's colour.
   auto root = window.Content().as<xaml::FrameworkElement>();
+  root.RequestedTheme(theme());
   int px = static_cast<int>(std::lround(20 * GetDpiForWindow(hwnd(window)) / 96.0));
   part<controls::Image>(root, L"Icon").Source(icon_image(px, root.ActualTheme() == xaml::ElementTheme::Dark ? IDI_TRAY_WHITE : IDI_TRAY_BLACK));
   draw({});

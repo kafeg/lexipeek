@@ -20,6 +20,8 @@ class SelectionIcon {
   std::function<void(const os::Selected &)> open;
   // The AI key, as the card's: the line beside the icon is what the card opens on.
   std::function<std::string()> key = [] { return std::string(); };
+  // Settings → Appearance, as every other window takes it: the panel is not left on the system's theme.
+  std::function<xaml::ElementTheme()> theme = [] { return xaml::ElementTheme::Default; };
   xaml::Window window{nullptr};
 
  private:

@@ -87,6 +87,7 @@ Shell::Shell(CoreClient &client, bool live) : card(client), icon(client), main_k
   card.live = live;
   card.model.key = [this] { return os::secret(app::ai_provider(c_.data())); };
   icon.key = card.model.key;
+  icon.theme = [this] { return theme(); };
   card.card.open_pane = [this](int section, int tab) { open_settings(section, tab); };
   icon.open = [this](const os::Selected &s) { card.show(s.text, Source::hotkey, s.bounds, false); };
   tray_.activated = [this] { open_main(); };
