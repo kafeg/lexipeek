@@ -1,6 +1,10 @@
 # Changelog
 
 ## 0.2 — 2026-11-02
+### 0.2.432 — 2026-12-30
+- Turkish: InkPeek's new language packs Turkish → Russian and Turkish → English are in Settings → Languages → Packs
+  (a dictionary that knows a word's forms, offline translation through English, AI translation by Hy-MT2).
+- Turkish words with a capital İ or I at the start of a sentence are found: "İyi" opens iyi, "Ilık" ılık.
 ### 0.2.430 — 2026-12-10
 - Beside the icon can show a word's grammar before its translation, as its card's header has it: "das Haus (Hauses,
   pl. Häuser) — дом"; a form names itself, then its base form ("Häusern: das Haus (Hauses, pl. Häuser) — дом").
