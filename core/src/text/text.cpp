@@ -191,6 +191,17 @@ std::string nfc(std::string_view s) {
 
 std::string norm_key(std::string_view s) { return lower(trim_space(no_soft_hyphens(nfc(s)))); }
 
+std::string turkish_key(std::string_view raw) {
+  auto s = nfc(raw);
+  if (s.find("\xC4\xB0") == std::string::npos && s.find('I') == std::string::npos) return "";
+  std::string t;
+  for (size_t i = 0; i < s.size(); i++)
+    if (s.compare(i, 2, "\xC4\xB0") == 0) t += 'i', i++;
+    else if (s[i] == 'I') t += "\xC4\xB1";
+    else t += s[i];
+  return norm_key(t);
+}
+
 bool is_space(std::int32_t c) {
   auto cat = utf8proc_category(c);
   return cat == UTF8PROC_CATEGORY_ZS || cat == UTF8PROC_CATEGORY_ZL || cat == UTF8PROC_CATEGORY_ZP || (c >= 9 && c <= 13) ||

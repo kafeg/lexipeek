@@ -350,14 +350,20 @@ std::vector<Hit> StarDict::lookup(const std::string &query) {
   auto key = text::norm_key(query);
   if (key.empty()) return {};
   std::lock_guard g(mu_);
-  size_t lo = 0, hi = count_;
-  while (lo < hi) {
-    auto mid = (lo + hi) / 2;
-    if (key_at(mid) < key) lo = mid + 1;
-    else hi = mid;
-  }
-  std::vector<Entry> all;
-  for (auto i = lo; i < count_ && key_at(i) == key; i++) all.push_back(entry_at(i));
+  auto entries = [&](const std::string &k) {
+    size_t lo = 0, hi = count_;
+    while (lo < hi) {
+      auto mid = (lo + hi) / 2;
+      if (key_at(mid) < k) lo = mid + 1;
+      else hi = mid;
+    }
+    std::vector<Entry> out;
+    for (auto i = lo; i < count_ && key_at(i) == k; i++) out.push_back(entry_at(i));
+    return out;
+  };
+  auto all = entries(key);
+  if (all.empty())
+    if (auto k = text::turkish_key(query); !k.empty()) all = entries(k);
   if (all.empty()) return {};
   // As InkPeek (docs/formats.md "Entries of a word in one dictionary"): the headword as written > a form spelled as
   // written ("Wegen" → Weg) > a capitalised word as its lower-case headword > a form of another word > another case.

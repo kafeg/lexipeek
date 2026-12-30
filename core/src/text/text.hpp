@@ -41,6 +41,8 @@ std::string nfc(std::string_view s);
 std::string valid_utf8(std::string_view s);
 // InkPeek's normKey: NFC, soft hyphens out, trimmed, lower case.
 std::string norm_key(std::string_view s);
+// The key with Turkish capitals, tried when norm_key's finds nothing (InkPeek's turkishKey): "İyi" → iyi, "Işık" → ışık; "" without İ or I.
+std::string turkish_key(std::string_view s);
 // Whitespace as InkPeek's (Kotlin's isWhitespace): space separators (no-break ones too), line and paragraph separators,
 // TAB LF VT FF CR, U+001C–U+001F; [s] without it at its edges; [s] empty or only that.
 bool is_space(std::int32_t c);
